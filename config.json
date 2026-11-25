@@ -1,0 +1,31 @@
+{
+  "streamer_id": "zukivors",
+  "streamers": [
+    {
+      "id": "zukivors",
+      "name": "ZukiVors",
+      "color": "#5C6BC0",
+      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/3c5c26ce-429e-470b-9cbd-032b3634a814-profile_image-150x150.png"
+    },
+    {
+      "id": "optimishreal",
+      "name": "optimishreal",
+      "color": "#7B61FF",
+      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/ddade6f5-78dd-420d-b316-7a5a62789972-profile_image-150x150.png"
+    }
+  ],
+  "quality": "best",
+  "segment_duration": "01:00:00",
+  "file_ext": "ts",
+  "output_dir": "C:\\Users\\joajo\\AndroidStudioProjects\\streamrecorderJS\\recordings",
+  "use_streamer_subfolder": true,
+  "use_adblock_proxy": true,
+  "proxy_urls": "https://eu.luminous.dev,https://lb-as.cdn-perfprod.com,https://eu2.luminous.dev",
+  "auto_convert_mp4": true,
+  "converter_delete_original": false,
+  "schedule_enabled": false,
+  "schedule_repeat_daily": true,
+  "schedule_start_time": "01:00",
+  "schedule_end_time": "07:00",
+  "theme_mode": "Dark"
+}

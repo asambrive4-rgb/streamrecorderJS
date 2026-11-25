@@ -1,0 +1,14 @@
+# Recorded media & runtime caches
+recordings/
+logs/
+.avatar_cache/
+.stop_signal
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Backup / OS files
+*.bak
+.DS_Store
+Thumbs.db

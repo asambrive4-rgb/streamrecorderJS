@@ -2,6 +2,8 @@
 recordings/
 logs/
 .avatar_cache/
+.media_cache/
+media_progress.json
 .stop_signal
 
 # Python cache

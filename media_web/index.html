@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>서버 영상 보관함</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ==================================================================== -->
+  <!-- ARCHIVE VIEW (구분 없는 깔끔한 영상 보관함 · 클릭 즉시 이어보기)     -->
+  <!-- ==================================================================== -->
+  <div id="archiveView" class="archive-view">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-dot">▶</span>
+          <h1>서버 영상 보관함</h1>
+          <span id="statsPill" class="stats-pill">불러오는 중...</span>
+        </div>
+
+        <div class="topbar-controls">
+          <input id="searchInput" type="search" class="search-input" placeholder="파일명, 날짜 검색" autocomplete="off" />
+          <select id="sortSelect" class="sort-select" aria-label="정렬">
+            <option value="newest">최신순</option>
+            <option value="oldest">오래된순</option>
+          </select>
+          <button id="btnRefresh" class="icon-btn" type="button" title="목록 새로고침">↻</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <div id="streamerChips" class="chip-row"></div>
+    </div>
+
+    <main class="archive-main">
+      <div id="videoGrid" class="video-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <p class="empty-title">재생 가능한 MP4 영상이 없습니다</p>
+        <p class="empty-sub">녹화 후 MP4 변환이 완료되거나 VOD 복구로 내려받은 영상이 자동으로 표시됩니다.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- PLAYER VIEW (PC 키보드 무방해 탐색 · 마우스 움직일 때만 컨트롤)      -->
+  <!-- ==================================================================== -->
+  <div id="playerView" class="player-view hidden" aria-hidden="true">
+    <div id="playerStage" class="player-stage">
+      <video id="videoEl" class="video-el" playsinline webkit-playsinline preload="metadata"></video>
+
+      <!-- Ultra-minimal corner OSD for keyboard seeking (NEVER shows full HUD!) -->
+      <div id="miniOsd" class="mini-osd hidden"></div>
+
+      <!-- Loading indicator -->
+      <div id="loadingSpinner" class="spinner hidden"></div>
+
+      <!-- Mouse / Touch HUD (Hidden during keyboard arrow navigation!) -->
+      <div id="hudLayer" class="hud-layer">
+        <div class="hud-top">
+          <button id="btnBack" class="hud-btn" type="button" title="보관함으로 돌아가기 (Esc)">← 보관함</button>
+          <div class="hud-title-wrap">
+            <div id="playerTitle" class="hud-title">-</div>
+            <div id="playerMeta" class="hud-sub">-</div>
+          </div>
+          <button id="btnRestart" class="hud-btn" type="button" title="처음부터 재생 (Home / 0)">처음부터</button>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="seek-row">
+            <span id="timeCur" class="time-text">00:00</span>
+            <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" step="1" aria-label="재생 위치" />
+            <span id="timeDur" class="time-text">00:00</span>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-left">
+              <button id="btnPlayPause" class="hud-btn primary" type="button">재생</button>
+              <button id="btnBack5" class="hud-btn" type="button">-5초</button>
+              <button id="btnFwd5" class="hud-btn" type="button">+5초</button>
+              <button id="btnMute" class="hud-btn" type="button" title="음소거 (M)">🔊</button>
+              <input id="volSlider" class="vol-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="볼륨" />
+            </div>
+
+            <div class="ctrl-right">
+              <span class="shortcut-hint">←/→ ±5초 · Shift+←/→ ±30초 · Space 일시정지 · [ / ] 배속 · F 전체화면</span>
+              <button id="btnSpeed" class="hud-btn" type="button" title="재생 속도 ([ / ])">1.0x</button>
+              <button id="btnFullscreen" class="hud-btn" type="button" title="전체화면 (F)">전체화면</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

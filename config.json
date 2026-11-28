@@ -5,13 +5,22 @@
       "id": "zukivors",
       "name": "ZukiVors",
       "color": "#5C6BC0",
-      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/3c5c26ce-429e-470b-9cbd-032b3634a814-profile_image-150x150.png"
+      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/3c5c26ce-429e-470b-9cbd-032b3634a814-profile_image-150x150.png",
+      "last_broadcast_at": "2026-11-26T20:55:14.14334Z"
     },
     {
       "id": "optimishreal",
       "name": "optimishreal",
       "color": "#7B61FF",
-      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/ddade6f5-78dd-420d-b316-7a5a62789972-profile_image-150x150.png"
+      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/ddade6f5-78dd-420d-b316-7a5a62789972-profile_image-150x150.png",
+      "last_broadcast_at": "2026-11-25T02:58:39.193314Z"
+    },
+    {
+      "id": "roldyreacts",
+      "name": "RoldyReacts",
+      "color": "#7B61FF",
+      "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/c04a5007-7efc-43f0-922e-bfb667137815-profile_image-150x150.png",
+      "last_broadcast_at": "2026-11-26T02:53:52.622777Z"
     }
   ],
   "quality": "best",
@@ -23,9 +32,13 @@
   "proxy_urls": "https://eu.luminous.dev,https://lb-as.cdn-perfprod.com,https://eu2.luminous.dev",
   "auto_convert_mp4": true,
   "converter_delete_original": false,
+  "vod_max_concurrent": 1,
+  "vod_auto_unmute": true,
+  "media_server_autostart": true,
+  "theme_mode": "Dark",
   "schedule_enabled": false,
   "schedule_repeat_daily": true,
   "schedule_start_time": "01:00",
   "schedule_end_time": "07:00",
-  "theme_mode": "Dark"
+  "schedule_streamers": []
 }

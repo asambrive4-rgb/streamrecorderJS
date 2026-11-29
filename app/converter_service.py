@@ -15,15 +15,11 @@ from typing import Any, Callable, Dict, List, Optional
 from .config import CREATE_NO_WINDOW, ConfigStore, find_ffmpeg_exe
 from .events import EventBus
 from .recording_service import format_bytes, seconds_to_hms
+from .utils import FILENAME_REC_RE, FILENAME_VOD_RE
 
-FILENAME_REC_RE = re.compile(
-    r"^(?P<prefix>.+?)_(?P<date>\d{8})_(?P<time>\d{6})(?:_part(?P<part>\d+))?(?:_\d+)?$",
-    re.IGNORECASE,
-)
-FILENAME_VOD_RE = re.compile(
-    r"^\[(?P<date>\d{4}-\d{2}-\d{2})\]\s*(?P<prefix>[a-zA-Z0-9_\-]+)\s*-\s*(?P<title>.+)$",
-    re.IGNORECASE,
-)
+DURATION_RE = re.compile(r"Duration:\s*(\d{2}:\d{2}:\d{2}\.\d+)")
+TIME_RE = re.compile(r"time=(\d{2}:\d{2}:\d{2}\.\d+)")
+SPEED_RE = re.compile(r"speed=\s*([\d\.]+x)")
 
 
 def hms_to_seconds(hms: str) -> float:
@@ -304,6 +300,13 @@ class ConverterLibraryService:
         if proc and proc.poll() is None:
             try:
                 proc.terminate()
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=2)
+                except Exception:
+                    pass
             except Exception:
                 pass
         self._emit_state()
@@ -386,6 +389,7 @@ class ConverterLibraryService:
         last_speed = ""
         last_push = 0.0
         error_tail: List[str] = []
+        proc: Optional[subprocess.Popen] = None
 
         try:
             proc = subprocess.Popen(
@@ -408,12 +412,12 @@ class ConverterLibraryService:
                 if not line:
                     continue
                 if "Duration:" in line and duration_sec <= 0:
-                    m_dur = re.search(r"Duration:\s*(\d{2}:\d{2}:\d{2}\.\d+)", line)
+                    m_dur = DURATION_RE.search(line)
                     if m_dur:
                         duration_sec = hms_to_seconds(m_dur.group(1))
                 if "time=" in line:
-                    m_time = re.search(r"time=(\d{2}:\d{2}:\d{2}\.\d+)", line)
-                    m_spd = re.search(r"speed=\s*([\d\.]+x)", line)
+                    m_time = TIME_RE.search(line)
+                    m_spd = SPEED_RE.search(line)
                     if m_spd:
                         last_speed = m_spd.group(1)
                     now_m = time.monotonic()
@@ -441,7 +445,17 @@ class ConverterLibraryService:
                     if len(error_tail) > 8:
                         error_tail.pop(0)
 
-            rc = proc.wait()
+            try:
+                rc = proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+                try:
+                    rc = proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    rc = -1
             if proc.stdout:
                 try:
                     proc.stdout.close()
@@ -490,6 +504,24 @@ class ConverterLibraryService:
                     pass
             return False
         finally:
+            if proc is not None:
+                if proc.poll() is None:
+                    try:
+                        proc.terminate()
+                        proc.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        try:
+                            proc.kill()
+                            proc.wait(timeout=2)
+                        except Exception:
+                            pass
+                    except Exception:
+                        pass
+                if proc.stdout:
+                    try:
+                        proc.stdout.close()
+                    except Exception:
+                        pass
             with self._lock:
                 self._current_proc = None
 
@@ -498,3 +530,11 @@ class ConverterLibraryService:
         t = self._worker_thread
         if t and t.is_alive():
             t.join(timeout=3.0)
+        with self._lock:
+            proc = self._current_proc
+        if proc and proc.poll() is None:
+            try:
+                proc.kill()
+                proc.wait(timeout=2)
+            except Exception:
+                pass

@@ -13,9 +13,10 @@ import subprocess
 import threading
 import time
 import urllib.request
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import IO, Any, Callable, Dict, List, Optional
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -30,6 +31,7 @@ from .config import (
     resolve_streamer_save_dir,
 )
 from .events import EventBus
+from .utils import TWITCH_GQL_URL, TWITCH_PUBLIC_CLIENT_ID
 
 PROFILE_COLORS = [
     "#3182F6",
@@ -41,9 +43,6 @@ PROFILE_COLORS = [
     "#E04F9E",
     "#5C6BC0",
 ]
-
-TWITCH_GQL_URL = "https://gql.twitch.tv/gql"
-TWITCH_PUBLIC_CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
 
 _VALID_TWITCH_ID_RE = re.compile(r"^[a-z0-9_]{2,25}$")
 _TWITCH_URL_RE = re.compile(
@@ -274,14 +273,26 @@ def _make_circular_png(raw_bytes: bytes, size: int = 96) -> bytes:
     return buf.getvalue()
 
 
+_BADGE_CACHE_LOCK = threading.Lock()
+_BADGE_CACHE: "OrderedDict[tuple[str, str, int], bytes]" = OrderedDict()
+_BADGE_CACHE_MAX = 256
+
+
 def create_initial_badge_png(label: str, hex_color: str, size: int = 96) -> bytes:
+    clean = (label or "?").strip()
+    initial = clean[:2].upper() if clean.isascii() else clean[:1]
+    color = hex_color if (hex_color and hex_color.startswith("#")) else "#3182F6"
+    cache_key = (initial, color, int(size))
+    with _BADGE_CACHE_LOCK:
+        cached = _BADGE_CACHE.get(cache_key)
+        if cached is not None:
+            _BADGE_CACHE.move_to_end(cache_key)
+            return cached
+
     hi = size * 2
     img = Image.new("RGBA", (hi, hi), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    color = hex_color if (hex_color and hex_color.startswith("#")) else "#3182F6"
     draw.ellipse((0, 0, hi - 1, hi - 1), fill=color)
-    clean = (label or "?").strip()
-    initial = clean[:2].upper() if clean.isascii() else clean[:1]
     font = None
     font_size = int(hi * (0.42 if len(initial) == 1 else 0.34))
     for font_name in ("malgunbd.ttf", "segoeuib.ttf", "arialbd.ttf"):
@@ -301,7 +312,14 @@ def create_initial_badge_png(label: str, hex_color: str, size: int = 96) -> byte
     out = img.resize((size, size), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     out.save(buf, format="PNG")
-    return buf.getvalue()
+    png_bytes = buf.getvalue()
+
+    with _BADGE_CACHE_LOCK:
+        _BADGE_CACHE[cache_key] = png_bytes
+        _BADGE_CACHE.move_to_end(cache_key)
+        while len(_BADGE_CACHE) > _BADGE_CACHE_MAX:
+            _BADGE_CACHE.popitem(last=False)
+    return png_bytes
 
 
 class AvatarStore:
@@ -310,6 +328,8 @@ class AvatarStore:
     def __init__(self, cache_dir: Path = AVATAR_CACHE_DIR) -> None:
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._in_flight: set[str] = set()
 
     def _path(self, streamer_id: str) -> Path:
         safe = re.sub(r"[^a-z0-9_]", "", (streamer_id or "").lower())
@@ -317,28 +337,42 @@ class AvatarStore:
 
     def has_cached(self, streamer_id: str) -> bool:
         p = self._path(streamer_id)
-        return p.is_file() and p.stat().st_size > 200
+        try:
+            return p.is_file() and p.stat().st_size > 200
+        except OSError:
+            return False
 
     def download(self, streamer_id: str, avatar_url: str, timeout: float = 5.0) -> bool:
         if not streamer_id or not avatar_url:
             return False
+        sid = streamer_id.strip().lower()
+        with self._lock:
+            if sid in self._in_flight:
+                return False
+            self._in_flight.add(sid)
         try:
             req = urllib.request.Request(avatar_url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read()
             png_bytes = _make_circular_png(raw, size=96)
-            self._path(streamer_id).write_bytes(png_bytes)
+            target = self._path(sid)
+            tmp = target.with_suffix(".png.tmp")
+            tmp.write_bytes(png_bytes)
+            os.replace(tmp, target)
             return True
         except Exception:
             return False
+        finally:
+            with self._lock:
+                self._in_flight.discard(sid)
 
     def get_png_bytes(self, streamer_id: str, label: str = "", color: str = "#3182F6") -> bytes:
         p = self._path(streamer_id)
-        if p.is_file() and p.stat().st_size > 200:
-            try:
+        try:
+            if p.is_file() and p.stat().st_size > 200:
                 return p.read_bytes()
-            except OSError:
-                pass
+        except OSError:
+            pass
         return create_initial_badge_png(label or streamer_id, color, size=96)
 
 
@@ -376,6 +410,7 @@ class RecordingSession:
         self.is_running = False
         self.stop_requested = False
         self.split_requested = False
+        self._stop_event = threading.Event()
         self.current_process: Optional[subprocess.Popen] = None
         self.thread: Optional[threading.Thread] = None
 
@@ -395,13 +430,8 @@ class RecordingSession:
     def is_actively_recording(self) -> bool:
         if not self.is_running:
             return False
-        fp = self.current_file_path
-        if fp:
-            try:
-                if os.path.exists(fp) and os.path.getsize(fp) > 0:
-                    return True
-            except OSError:
-                pass
+        if self.current_file_size() > 0:
+            return True
         return self.part_start_time is not None
 
     @property
@@ -412,7 +442,7 @@ class RecordingSession:
 
     def current_file_size(self) -> int:
         fp = self.current_file_path
-        if fp and os.path.exists(fp):
+        if fp:
             try:
                 return os.path.getsize(fp)
             except OSError:
@@ -424,11 +454,13 @@ class RecordingSession:
         elapsed_sec = int(max(0.0, now - self.session_start_time)) if self.session_start_time else 0
         part_elapsed_sec = int(max(0.0, now - self.part_start_time)) if self.part_start_time else 0
         cur_bytes = self.current_file_size()
+        is_active = bool(self.is_running and (cur_bytes > 0 or self.part_start_time is not None))
+        state_str = ("recording" if is_active else "waiting") if self.is_running else "idle"
         return {
             "streamer_id": self.streamer_id,
-            "state": self.state,
+            "state": state_str,
             "is_running": self.is_running,
-            "is_actively_recording": self.is_actively_recording,
+            "is_actively_recording": is_active,
             "part_number": self.current_part_index + 1,
             "saved_parts_count": self.saved_parts_count,
             "elapsed_sec": elapsed_sec,
@@ -458,6 +490,7 @@ class RecordingSession:
         self.is_running = True
         self.stop_requested = False
         self.split_requested = False
+        self._stop_event.clear()
         self.session_start_time = None
         self.part_start_time = None
         self.thread = threading.Thread(target=self._run_worker, daemon=True, name=f"rec-{self.streamer_id}")
@@ -481,6 +514,7 @@ class RecordingSession:
         if not self.is_running:
             return
         self.stop_requested = True
+        self._stop_event.set()
         self._terminate_current_process()
 
     def _terminate_current_process(self) -> None:
@@ -599,10 +633,7 @@ class RecordingSession:
             if self.split_requested:
                 self.split_requested = False
             else:
-                for _ in range(4):
-                    if self.stop_requested:
-                        break
-                    time.sleep(0.5)
+                self._stop_event.wait(timeout=2.0)
 
         self.is_running = False
         self.stop_requested = False
@@ -632,6 +663,10 @@ class LiveRecordingService:
         self._on_library_changed = on_library_changed
 
         self._lock = threading.Lock()
+        self._refresh_lock = threading.Lock()
+        self._log_file_lock = threading.Lock()
+        self._log_file_date: str = ""
+        self._log_file_handle: Optional[IO[str]] = None
         self._sessions: Dict[str, RecordingSession] = {}
         self._live_map: Dict[str, Dict[str, Any]] = {}
         self._logs: List[Dict[str, str]] = []
@@ -667,19 +702,31 @@ class LiveRecordingService:
         self._config.update({"streamers": [p.to_dict() for p in profiles], "streamer_id": selected})
 
     def log(self, message: str) -> None:
-        ts = datetime.datetime.now().strftime("%H:%M:%S")
+        now_dt = datetime.datetime.now()
+        ts = now_dt.strftime("%H:%M:%S")
+        today = now_dt.strftime("%Y%m%d")
         entry = {"ts": ts, "msg": message}
         with self._lock:
             self._logs.append(entry)
             if len(self._logs) > 300:
                 self._logs = self._logs[-300:]
-        try:
-            today = datetime.datetime.now().strftime("%Y%m%d")
-            log_file = LOGS_DIR / f"recorder_{today}.log"
-            with open(log_file, "a", encoding="utf-8") as f:
-                f.write(f"[{ts}] {message}\n")
-        except Exception:
-            pass
+        with self._log_file_lock:
+            try:
+                if self._log_file_handle is None or self._log_file_date != today:
+                    if self._log_file_handle is not None:
+                        try:
+                            self._log_file_handle.close()
+                        except Exception:
+                            pass
+                        self._log_file_handle = None
+                    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+                    log_file = LOGS_DIR / f"recorder_{today}.log"
+                    self._log_file_handle = open(log_file, "a", encoding="utf-8")
+                    self._log_file_date = today
+                self._log_file_handle.write(f"[{ts}] {message}\n")
+                self._log_file_handle.flush()
+            except Exception:
+                pass
         self._bus.emit("recorder_log", entry)
 
     def get_logs(self) -> List[Dict[str, str]]:
@@ -804,46 +851,54 @@ class LiveRecordingService:
         return self.avatars.get_png_bytes(clean, label=label, color=color)
 
     def refresh_live_statuses(self, target_ids: Optional[List[str]] = None) -> Dict[str, Any]:
-        cfg = self._config.get_all()
-        streamers = [s for s in (cfg.get("streamers") or []) if isinstance(s, dict) and s.get("id")]
-        ids = target_ids if target_ids is not None else [str(s["id"]).lower() for s in streamers]
-        if not ids:
+        # Coalesce overlapping full-list refreshes (e.g., repeated button clicks)
+        acquired = self._refresh_lock.acquire(blocking=target_ids is not None)
+        if not acquired:
             return {}
+        try:
+            cfg = self._config.get_all()
+            streamers = [s for s in (cfg.get("streamers") or []) if isinstance(s, dict) and s.get("id")]
+            ids = target_ids if target_ids is not None else [str(s["id"]).lower() for s in streamers]
+            if not ids:
+                return {}
 
-        meta = fetch_twitch_batch_metadata(ids)
-        if meta is None:
-            return {}
+            meta = fetch_twitch_batch_metadata(ids)
+            if meta is None:
+                return {}
 
-        config_dirty = False
-        with self._lock:
-            for sid, info in meta.items():
-                self._live_map[sid] = info
+            config_dirty = False
+            with self._lock:
+                for sid, info in meta.items():
+                    self._live_map[sid] = info
 
-        for s in streamers:
-            sid = str(s["id"]).lower()
-            info = meta.get(sid)
-            if not info:
-                continue
-            if info.get("display_name") and s.get("name", "").lower() == sid and info["display_name"] != s.get("name"):
-                s["name"] = info["display_name"]
-                config_dirty = True
-            if info.get("last_broadcast_at") and info["last_broadcast_at"] != s.get("last_broadcast_at"):
-                s["last_broadcast_at"] = info["last_broadcast_at"]
-                config_dirty = True
-            new_avatar = info.get("avatar_url") or ""
-            if new_avatar and (new_avatar != s.get("avatar_url") or not self.avatars.has_cached(sid)):
-                s["avatar_url"] = new_avatar
-                config_dirty = True
-                threading.Thread(target=self.avatars.download, args=(sid, new_avatar), daemon=True).start()
+            for s in streamers:
+                sid = str(s["id"]).lower()
+                info = meta.get(sid)
+                if not info:
+                    continue
+                if info.get("display_name") and s.get("name", "").lower() == sid and info["display_name"] != s.get("name"):
+                    s["name"] = info["display_name"]
+                    config_dirty = True
+                if info.get("last_broadcast_at") and info["last_broadcast_at"] != s.get("last_broadcast_at"):
+                    s["last_broadcast_at"] = info["last_broadcast_at"]
+                    config_dirty = True
+                new_avatar = info.get("avatar_url") or ""
+                if new_avatar and (new_avatar != s.get("avatar_url") or not self.avatars.has_cached(sid)):
+                    s["avatar_url"] = new_avatar
+                    config_dirty = True
+                    threading.Thread(target=self.avatars.download, args=(sid, new_avatar), daemon=True).start()
 
-        if config_dirty:
-            self._config.update({"streamers": streamers})
-        self._emit_streamers_state()
-        return meta
+            if config_dirty:
+                self._config.update({"streamers": streamers})
+            self._emit_streamers_state()
+            return meta
+        finally:
+            self._refresh_lock.release()
 
     def _live_poll_loop(self) -> None:
         # Initial quick fetch shortly after startup
-        time.sleep(0.6)
+        if self._stop_event.wait(timeout=0.6):
+            return
         while not self._stop_event.is_set():
             try:
                 self.refresh_live_statuses()
@@ -981,10 +1036,22 @@ class LiveRecordingService:
         self._emit_recording_state()
         return ok, msg
 
+    def list_active_streamer_ids(self) -> List[str]:
+        with self._lock:
+            return [sid for sid, sess in self._sessions.items() if sess.is_running]
+
     def shutdown(self) -> None:
         self._stop_event.set()
         self.stop_recording(None)
         with self._lock:
             threads = [s.thread for s in self._sessions.values() if s.thread and s.thread.is_alive()]
         for t in threads:
-            t.join(timeout=4.0)
+            t.join(timeout=7.0)
+        with self._log_file_lock:
+            if self._log_file_handle is not None:
+                try:
+                    self._log_file_handle.close()
+                except Exception:
+                    pass
+                self._log_file_handle = None
+                self._log_file_date = ""

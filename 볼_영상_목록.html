@@ -1,0 +1,3578 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>볼 영상 목록 — Watchlist</title>
+  <style>
+    :root {
+      /* Toss-like Dark Surface System */
+      --bg: #101012;
+      --bg-elevated: #17171c;
+      --bg-card: #1d1d24;
+      --bg-card-hover: #25252f;
+      --bg-input: #141419;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f2f4f6;
+      --text-muted: #9e9ea7;
+      --text-subtle: #6b6b76;
+      --accent: #3182f6;
+      --accent-hover: #1b64da;
+      --accent-soft: rgba(49, 130, 246, 0.16);
+      --danger: #f04452;
+      --danger-soft: rgba(240, 68, 82, 0.16);
+      --success: #00c471;
+      --success-soft: rgba(0, 196, 113, 0.15);
+      --warn: #f59e0b;
+
+      --yt: #ff4e4e;
+      --yt-soft: rgba(255, 78, 78, 0.16);
+      --patreon: #ff6b4a;
+      --patreon-soft: rgba(255, 107, 74, 0.16);
+      --srjs: #38bdf8;
+      --srjs-soft: rgba(56, 189, 248, 0.16);
+      --other: #a78bfa;
+      --other-soft: rgba(167, 139, 250, 0.16);
+      --playlist: #f59e0b;
+      --playlist-soft: rgba(245, 158, 11, 0.16);
+
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+      --sidebar-w: 272px;
+    }
+
+    [data-theme="light"] {
+      /* Toss-like Light Surface System */
+      --bg: #f2f4f6;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f9fafb;
+      --bg-input: #f2f4f6;
+      --border: rgba(25, 31, 40, 0.06);
+      --border-strong: rgba(25, 31, 40, 0.13);
+      --text: #191f28;
+      --text-muted: #4e5968;
+      --text-subtle: #8b95a1;
+      --accent: #3182f6;
+      --accent-hover: #1b64da;
+      --accent-soft: rgba(49, 130, 246, 0.11);
+      --danger: #f04452;
+      --danger-soft: rgba(240, 68, 82, 0.11);
+      --shadow: 0 4px 20px rgba(25, 31, 40, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-subtle); }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px 12px 24px;
+      gap: 18px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .nav-section {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-subtle);
+    }
+    .nav-header-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav-header-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+      user-select: none;
+      position: relative;
+    }
+    .nav-item:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .nav-item.drop-target {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      transform: scale(1.01);
+    }
+    .nav-label {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-count {
+      font-size: 11.5px;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .nav-item.active .nav-count {
+      background: var(--accent);
+      color: #fff;
+    }
+    .nav-actions {
+      display: none;
+      gap: 2px;
+    }
+    .nav-item:hover .nav-actions {
+      display: flex;
+    }
+    .nav-item:hover .nav-count.hide-on-hover {
+      display: none;
+    }
+    .mini-icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .mini-icon-btn:hover { background: var(--border); color: var(--text); }
+    .mini-icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .channel-group-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 10px 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Main Area */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+      flex-wrap: wrap;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      color: var(--text-subtle);
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 34px 8px 34px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      display: none;
+      padding: 2px 5px;
+    }
+    .search-clear.visible { display: block; }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-success {
+      background: var(--success-soft);
+      border-color: rgba(34, 197, 94, 0.3);
+      color: var(--success);
+      font-weight: 600;
+    }
+    .btn-success:hover { background: rgba(34, 197, 94, 0.25); }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-icon { padding: 7px 9px; }
+
+    .select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+    .select:focus { border-color: var(--accent); }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .sync-pill.synced {
+      border-color: rgba(34, 197, 94, 0.35);
+      color: var(--success);
+      background: var(--success-soft);
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-subtle);
+    }
+    .sync-pill.synced .sync-dot { background: var(--success); }
+
+    /* Content Scroll */
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Hero Add Panel */
+    .quick-add {
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.09) 0%, var(--bg-elevated) 55%);
+      border: 1.5px solid rgba(59, 130, 246, 0.42);
+      border-radius: 16px;
+      padding: 18px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.14);
+      position: relative;
+    }
+    .quick-add-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .quick-add-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .quick-add-target {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .add-mode-switch {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .add-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .add-mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .quick-add-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+    .input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+    .url-input {
+      flex: 1;
+      min-width: 260px;
+      height: 50px;
+      font-size: 15px;
+      padding: 0 16px;
+      border-radius: 12px;
+    }
+    .batch-textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      font-size: 14px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+
+    .btn-hero-add {
+      height: 50px;
+      padding: 0 26px;
+      font-size: 15.5px;
+      font-weight: 800;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      transition: transform 0.1s, box-shadow 0.15s, filter 0.15s;
+      white-space: nowrap;
+    }
+    .btn-hero-add:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.48);
+    }
+    .btn-hero-add:active { transform: translateY(1px); }
+
+    .btn-hero-sub {
+      height: 50px;
+      padding: 0 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-hero-sub:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .quick-primary-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .quick-extra-drawer {
+      display: none;
+      grid-template-columns: 1.4fr 0.9fr 1.4fr;
+      gap: 10px;
+      padding-top: 2px;
+    }
+    .quick-extra-drawer.open {
+      display: grid;
+    }
+
+    .quick-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .local-drop-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .local-drop-strip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .detect-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      min-height: 22px;
+    }
+    .detect-thumb {
+      width: 44px;
+      height: 26px;
+      border-radius: 5px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .btn-topbar-add {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 700;
+      padding: 8px 14px;
+    }
+    .btn-topbar-add:hover { filter: brightness(1.08); background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+
+    @media (max-width: 900px) {
+      .quick-primary-meta { grid-template-columns: 1fr 1fr; }
+      .quick-extra-drawer.open { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .quick-primary-meta { grid-template-columns: 1fr; }
+      .btn-hero-add { width: 100%; }
+    }
+
+    /* Streamer Tabs Bar */
+    .streamer-tabs-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .streamer-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1;
+      padding: 2px 0;
+      scrollbar-width: thin;
+    }
+    .streamer-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
+      user-select: none;
+    }
+    .streamer-tab:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .streamer-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .streamer-tab.drop-target {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      transform: scale(1.04);
+    }
+    .streamer-tab .tab-count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .streamer-tab.active .tab-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+    .streamer-tab-edit {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 11.5px;
+      padding: 0 2px;
+      opacity: 0.8;
+      display: inline-flex;
+      align-items: center;
+    }
+    .streamer-tab-edit:hover { opacity: 1; }
+    .streamer-tab-add {
+      padding: 7px 11px;
+      border-radius: 99px;
+      border: 1px dashed var(--border-strong);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .streamer-tab-add:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Section Header */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .list-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .list-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .list-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Video Container: List & Grid */
+    .video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .video-list.grid-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    /* Toss-like Video Card */
+    .video-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: background 0.16s, border-color 0.16s, transform 0.14s, box-shadow 0.16s, opacity 0.14s;
+      position: relative;
+    }
+    .video-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+    }
+    .video-card.dragging {
+      opacity: 0.4;
+      transform: scale(0.99);
+    }
+    .video-card.drag-over-top {
+      box-shadow: 0 -3px 0 0 var(--accent);
+    }
+    .video-card.drag-over-bottom {
+      box-shadow: 0 3px 0 0 var(--accent);
+    }
+
+    .grid-view .video-card {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .drag-handle {
+      color: var(--text-subtle);
+      cursor: grab;
+      padding: 8px 3px;
+      font-size: 16px;
+      user-select: none;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .grid-view .drag-handle {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    .thumb-wrap {
+      width: 132px;
+      height: 76px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      position: relative;
+      cursor: pointer;
+    }
+    .grid-view .thumb-wrap {
+      width: 100%;
+      height: 174px;
+      border-radius: 0;
+      border: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-playlist-pill {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(16, 16, 18, 0.82);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+    .thumb-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      width: 100%;
+      height: 100%;
+    }
+    .thumb-fallback .emoji { font-size: 24px; }
+    .thumb-play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+      color: #fff;
+      font-size: 22px;
+    }
+    .thumb-wrap:hover .thumb-play-overlay { opacity: 1; }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .grid-view .card-body {
+      padding: 15px 16px 12px;
+    }
+
+    /* Prominent Streamer Header Row (Top of Card) */
+    .card-streamer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .streamer-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px 4px 6px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      border: 1px solid rgba(49, 130, 246, 0.25);
+      transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      max-width: 100%;
+    }
+    .streamer-chip:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .streamer-chip:hover .streamer-avatar {
+      background: rgba(255, 255, 255, 0.25) !important;
+      color: #fff;
+    }
+    .streamer-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .streamer-name-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .streamer-unassigned-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--bg-input);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .streamer-unassigned-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .grid-view .card-title {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .card-title:hover { color: var(--accent); }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .badge-yt { background: var(--yt-soft); color: var(--yt); }
+    .badge-patreon { background: var(--patreon-soft); color: var(--patreon); }
+    .badge-srjs { background: var(--srjs-soft); color: var(--srjs); }
+    .badge-other { background: var(--other-soft); color: var(--other); }
+    .badge-playlist { background: var(--playlist-soft); color: var(--playlist); cursor: default; }
+    .badge-channel {
+      background: var(--bg-input);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .badge-channel:hover { border-color: var(--accent); color: var(--accent); }
+    .badge-folder {
+      background: var(--bg-input);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+    .badge-folder:hover { border-color: var(--border-strong); color: var(--text); }
+
+    .card-url {
+      font-size: 12px;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-memo {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border-radius: 8px;
+      padding: 6px 10px;
+      border-left: 3px solid var(--accent);
+    }
+
+    /* Toss-like Action Buttons: Tall, Comfortable 2x2 Grid on List View */
+    .card-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(76px, auto));
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .grid-view .card-actions {
+      grid-template-columns: repeat(2, 1fr);
+      padding: 12px 16px 15px;
+      border-top: 1px solid var(--border);
+    }
+
+    .action-btn {
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 11px;
+      border: none;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.14s, color 0.14s, transform 0.08s;
+      white-space: nowrap;
+    }
+    .action-btn:hover { background: var(--border-strong); color: var(--text); }
+    .action-btn:active { transform: scale(0.97); }
+    .action-btn.open-btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .action-btn.open-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .action-btn.delete-btn {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 700;
+    }
+    .action-btn.delete-btn:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 56px 20px;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+    .empty-state .big { font-size: 36px; margin-bottom: 10px; }
+    .empty-state p { font-size: 14px; margin-top: 6px; color: var(--text-subtle); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: popIn 0.15s ease-out;
+    }
+    .modal.modal-lg { max-width: 820px; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 13px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-picker-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .color-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.12s;
+    }
+    .color-swatch:hover { transform: scale(1.12); }
+    .color-swatch.selected { border-color: var(--text); transform: scale(1.12); }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 11px 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13.5px;
+      animation: slideUp 0.18s ease-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* File Drop Overlay */
+    .file-drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .file-drop-overlay.active { display: flex; }
+    .file-drop-box {
+      border: 2px dashed var(--accent);
+      border-radius: 18px;
+      padding: 44px 64px;
+      text-align: center;
+      background: rgba(59, 130, 246, 0.12);
+      color: #fff;
+    }
+    .file-drop-box h2 { font-size: 20px; margin-bottom: 6px; }
+    .file-drop-box p { font-size: 13.5px; color: #cbd5e1; }
+
+    /* Player video */
+    .player-video {
+      width: 100%;
+      max-height: 62vh;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .quick-extra { grid-template-columns: 1fr 1fr; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: inline-flex; }
+    }
+    @media (max-width: 640px) {
+      .quick-extra { grid-template-columns: 1fr; }
+      .field-row { grid-template-columns: 1fr; }
+      .video-card { flex-wrap: wrap; }
+      .card-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-title">
+        <div class="brand-logo">▶</div>
+        <span>볼 영상 목록</span>
+      </div>
+      <button class="mini-icon-btn" id="closeSidebarBtn" title="사이드바 닫기" style="display:none;">✕</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="nav-section">
+      <div class="nav-item active" data-filter-type="all" data-filter-value="all">
+        <span>📚</span>
+        <span class="nav-label">전체 영상</span>
+        <span class="nav-count" id="count-all">0</span>
+      </div>
+      <div class="nav-item" data-filter-type="folder" data-filter-value="__none__" data-drop-folder="">
+        <span>📥</span>
+        <span class="nav-label">미분류 (폴더 없음)</span>
+        <span class="nav-count" id="count-unassigned">0</span>
+      </div>
+    </div>
+
+    <!-- Platforms -->
+    <div class="nav-section">
+      <div class="nav-header"><span>플랫폼</span></div>
+      <div class="nav-item" data-filter-type="platform" data-filter-value="youtube">
+        <span class="dot" style="background:var(--yt)"></span>
+        <span class="nav-label">YouTube</span>
+        <span class="nav-count" id="count-youtube">0</span>
+      </div>
+      <div class="nav-item" data-filter-type="platform" data-filter-value="patreon">
+        <span class="dot" style="background:var(--patreon)"></span>
+        <span class="nav-label">Patreon</span>
+        <span class="nav-count" id="count-patreon">0</span>
+      </div>
+      <div class="nav-item" data-filter-type="platform" data-filter-value="streamrecorderJS">
+        <span class="dot" style="background:var(--srjs)"></span>
+        <span class="nav-label">streamrecorderJS</span>
+        <span class="nav-count" id="count-streamrecorderJS">0</span>
+      </div>
+      <div class="nav-item" data-filter-type="platform" data-filter-value="other">
+        <span class="dot" style="background:var(--other)"></span>
+        <span class="nav-label">기타</span>
+        <span class="nav-count" id="count-other">0</span>
+      </div>
+    </div>
+
+    <!-- Custom Folders / Groups -->
+    <div class="nav-section">
+      <div class="nav-header">
+        <span>폴더 / 그룹 (드래그 가능)</span>
+        <button class="nav-header-btn" id="addFolderBtn">+ 추가</button>
+      </div>
+      <div id="folderNavList"></div>
+    </div>
+
+    <!-- Auto-classified Channels -->
+    <div class="nav-section">
+      <div class="nav-header">
+        <span>채널별 자동 분류</span>
+      </div>
+      <div id="channelNavList"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="mobile-menu-btn" id="openSidebarBtn">☰</button>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="제목, 채널명, 링크, 메모 검색... (단축키 /)" />
+        <button class="search-clear" id="searchClearBtn" title="검색어 지우기">✕</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button class="btn btn-topbar-add" id="topbarAddBtn" title="영상 추가 입력창으로 이동 (단축키 N)">＋ 영상 추가</button>
+        <select id="sortSelect" class="select" title="정렬 기준">
+          <option value="manual">정렬: 사용자 지정 (드래그)</option>
+          <option value="newest">정렬: 최신 추가순</option>
+          <option value="oldest">정렬: 오래된 순</option>
+          <option value="channel">정렬: 채널명순</option>
+          <option value="title">정렬: 제목순</option>
+        </select>
+
+        <button class="btn btn-icon" id="viewToggleBtn" title="리스트/카드 보기 전환">⊞</button>
+
+        <button class="sync-pill" id="fileSyncBtn" title="로컬 JSON 파일에 자동 저장 연결 (Chrome/Edge)">
+          <span class="sync-dot"></span>
+          <span id="fileSyncLabel">자동저장(브라우저)</span>
+        </button>
+
+        <button class="btn" id="exportBtn" title="JSON 파일로 백업">⬇ 백업</button>
+        <button class="btn" id="importBtn" title="JSON 파일에서 복원">⬆ 복원</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" />
+
+        <button class="btn btn-icon" id="themeToggleBtn" title="다크/라이트 테마 전환">🌙</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content-scroll">
+      <!-- Hero Add Form -->
+      <section class="quick-add" id="quickAddSection">
+        <div class="quick-add-top">
+          <div class="quick-add-heading">
+            <span>➕ 새 영상 추가</span>
+            <span class="quick-add-target" id="addTargetBadge">자동 분류</span>
+          </div>
+          <div class="add-mode-switch" role="tablist">
+            <button type="button" class="add-mode-btn active" id="modeSingleBtn">단일 추가</button>
+            <button type="button" class="add-mode-btn" id="modeBatchBtn">여러 링크 한 번에</button>
+          </div>
+        </div>
+
+        <form id="quickAddForm" style="display:flex;flex-direction:column;gap:10px;">
+          <!-- Single Mode Row -->
+          <div class="quick-add-row" id="singleAddRow">
+            <input
+              type="text"
+              id="addUrlInput"
+              class="input url-input"
+              placeholder="YouTube · Patreon 링크 또는 로컬 영상 경로를 붙여넣고 Enter..."
+              autocomplete="off"
+            />
+            <button type="button" class="btn-hero-sub" id="pasteAddBtn" title="클립보드에서 붙여넣고 바로 추가">📋 붙여넣기 추가</button>
+            <button type="submit" class="btn-hero-add" id="addSubmitBtn">＋ 영상 추가</button>
+          </div>
+
+          <!-- Batch Mode Row -->
+          <div id="batchAddRow" style="display:none;flex-direction:column;gap:8px;">
+            <textarea
+              id="batchUrlInput"
+              class="input batch-textarea"
+              placeholder="여러 개의 유튜브/패트리온 링크나 파일 경로를 한 줄에 하나씩 붙여넣으세요..."
+            ></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="btn-hero-sub" id="batchPasteBtn" style="height:44px;">📋 클립보드 붙여넣기</button>
+              <button type="submit" class="btn-hero-add" id="batchSubmitBtn" style="height:44px;">＋ 여러 영상 한 번에 추가</button>
+            </div>
+          </div>
+
+          <!-- Primary Quick Options (Streamer + Folder + More toggle) -->
+          <div class="quick-primary-meta">
+            <input type="text" id="addChannelInput" class="input" list="channelDatalist" placeholder="스트리머 / 채널 (비우면 자동 분류)" />
+            <select id="addFolderSelect" class="select" style="height:42px;border-radius:10px;">
+              <option value="">폴더: 미분류</option>
+            </select>
+            <button type="button" class="btn" id="toggleExtraOptionsBtn" style="height:42px;border-radius:10px;">⚙ 세부 입력 (제목·메모)</button>
+          </div>
+
+          <!-- Expandable Extra Options -->
+          <div class="quick-extra-drawer" id="extraOptionsDrawer">
+            <input type="text" id="addTitleInput" class="input" placeholder="제목 직접 입력 (비우면 자동 수집)" />
+            <select id="addPlatformSelect" class="select" style="height:42px;border-radius:10px;">
+              <option value="auto">플랫폼: 자동 감지</option>
+              <option value="youtube">YouTube</option>
+              <option value="patreon">Patreon</option>
+              <option value="streamrecorderJS">streamrecorderJS</option>
+              <option value="other">기타</option>
+            </select>
+            <input type="text" id="addMemoInput" class="input" placeholder="메모 (선택)" />
+          </div>
+        </form>
+
+        <!-- Local File Drop / Pick Strip -->
+        <div class="local-drop-strip" id="pickLocalFilesBtn" title="클릭하여 recordings 폴더 등에서 동영상 파일 선택 (다중 선택 가능)">
+          <span>📁</span>
+          <span><strong>로컬 동영상 파일 추가</strong> — 클릭해서 선택하거나 탐색기에서 파일을 화면에 끌어다 놓으세요 (여러 개 가능)</span>
+        </div>
+        <input type="file" id="localFilesInput" multiple accept="video/*,.mp4,.mkv,.ts,.webm,.flv,.mov" style="display:none" />
+
+        <div class="quick-bottom-bar">
+          <div class="detect-badge" id="detectPreview">
+            💡 페이지 어디서든 <strong>Ctrl+V</strong>로 링크 붙여넣기 · <strong>N</strong>키로 바로 추가
+          </div>
+          <span style="font-size:12px;color:var(--text-subtle);">드래그로 순서 변경 · 폴더/스트리머 탭으로 드래그 이동</span>
+        </div>
+      </section>
+
+      <!-- Streamer Tabs (전체 + 스트리머별 탭) -->
+      <div class="streamer-tabs-wrap">
+        <div class="streamer-tabs" id="streamerTabs"></div>
+        <button type="button" class="streamer-tab-add" id="addStreamerTabBtn" title="새 스트리머 탭 추가">+ 스트리머</button>
+      </div>
+
+      <!-- List Header -->
+      <div class="list-header">
+        <div class="list-title-wrap">
+          <h1 class="list-title" id="currentFilterTitle">전체 영상</h1>
+          <span class="list-subtitle" id="currentFilterCount">0개</span>
+        </div>
+        <div id="streamerHeaderActions" style="display:flex;gap:6px;"></div>
+      </div>
+
+      <!-- Video List -->
+      <div class="video-list" id="videoList"></div>
+    </div>
+  </main>
+
+  <!-- Channel autocomplete -->
+  <datalist id="channelDatalist"></datalist>
+
+  <!-- Edit Video Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>영상 정보 수정</span>
+        <button class="mini-icon-btn" data-close-modal="editModal">✕</button>
+      </div>
+      <form id="editVideoForm">
+        <div class="modal-body">
+          <input type="hidden" id="editId" />
+          <div class="field">
+            <label for="editTitle">제목</label>
+            <input type="text" id="editTitle" class="input" required />
+          </div>
+          <div class="field">
+            <label for="editUrl">링크 또는 로컬 파일 경로</label>
+            <input type="text" id="editUrl" class="input" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="editPlatform">플랫폼</label>
+              <select id="editPlatform" class="select">
+                <option value="youtube">YouTube</option>
+                <option value="patreon">Patreon</option>
+                <option value="streamrecorderJS">streamrecorderJS</option>
+                <option value="other">기타</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="editChannel">채널 / 크리에이터</label>
+              <input type="text" id="editChannel" class="input" list="channelDatalist" placeholder="예: 채널명 또는 스트리머명" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="editFolder">폴더 / 그룹</label>
+            <select id="editFolder" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="editThumbnail">썸네일 URL 또는 이미지 붙여넣기 (Patreon 등은 이미지 복사 후 Ctrl+V)</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <img id="editThumbPreview" alt="" style="width:68px;height:40px;border-radius:8px;object-fit:cover;background:var(--bg-input);border:1px solid var(--border);display:none;flex-shrink:0;" />
+              <input type="text" id="editThumbnail" class="input" style="flex:1;" placeholder="이미지 주소 붙여넣기 또는 이 창에서 바로 Ctrl+V" />
+              <button type="button" class="btn" id="pickEditThumbBtn" title="로컬 이미지 파일로 썸네일 지정">🖼 이미지</button>
+              <input type="file" id="editThumbFileInput" accept="image/*" style="display:none" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="editMemo">메모</label>
+            <textarea id="editMemo" class="input" rows="2" placeholder="간단한 메모..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="refetchMetaBtn" title="유튜브·패트리온 링크/재생목록 이름과 썸네일 다시 불러오기">🔄 메타 새로고침</button>
+          <div style="flex:1"></div>
+          <button type="button" class="btn" data-close-modal="editModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Folder Modal -->
+  <div class="modal-backdrop" id="folderModal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <span id="folderModalTitle">새 폴더 만들기</span>
+        <button class="mini-icon-btn" data-close-modal="folderModal">✕</button>
+      </div>
+      <form id="folderForm">
+        <div class="modal-body">
+          <input type="hidden" id="folderEditId" />
+          <div class="field">
+            <label for="folderNameInput">폴더 / 그룹 이름</label>
+            <input type="text" id="folderNameInput" class="input" placeholder="예: 주말에 볼 것, 강의, 하이라이트" required />
+          </div>
+          <div class="field">
+            <label>색상</label>
+            <div class="color-picker-row" id="folderColorPicker"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="folderModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Local Video Preview Modal -->
+  <div class="modal-backdrop" id="playerModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <span id="playerTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">로컬 영상 재생</span>
+        <button class="mini-icon-btn" id="closePlayerBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <video id="localVideoPlayer" class="player-video" controls autoplay></video>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-muted);">
+          <span id="playerPathText" style="word-break:break-all;"></span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn" id="playerCopyPathBtn">📋 경로 복사</button>
+            <button type="button" class="btn btn-success" id="playerDoneDeleteBtn">✓ 시청 완료 (삭제)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Drag Overlay -->
+  <div class="file-drop-overlay" id="fileDropOverlay">
+    <div class="file-drop-box">
+      <h2>🎬 여기에 동영상 파일을 놓으세요</h2>
+      <p>streamrecorderJS 녹화 파일은 스트리머 채널과 경로가 자동으로 분류됩니다.</p>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ==================== Constants & State ==================== */
+      const STORAGE_KEY = 'srjs_watchlist_v1';
+      const IDB_NAME = 'srjs_watchlist_db';
+      const IDB_STORE = 'state';
+      const FOLDER_COLORS = [
+        '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444',
+        '#f97316', '#eab308', '#22c55e', '#14b8a6', '#38bdf8', '#94a3b8'
+      ];
+
+      const PLATFORM_META = {
+        youtube: { label: 'YouTube', badgeClass: 'badge-yt', emoji: '▶', color: 'var(--yt)' },
+        patreon: { label: 'Patreon', badgeClass: 'badge-patreon', emoji: '🅿️', color: 'var(--patreon)' },
+        streamrecorderJS: { label: 'streamrecorderJS', badgeClass: 'badge-srjs', emoji: '🎥', color: 'var(--srjs)' },
+        other: { label: '기타', badgeClass: 'badge-other', emoji: '🔗', color: 'var(--other)' }
+      };
+
+      let state = {
+        items: [],
+        folders: [],
+        streamers: [],
+        settings: {
+          theme: 'dark',
+          view: 'list', // 'list' | 'grid'
+          sort: 'manual'
+        }
+      };
+
+      let activeFilter = { type: 'all', value: 'all', platform: null };
+      let activeStreamer = 'all'; // 'all' | '__none__' | <streamerName>
+      let searchQuery = '';
+      let draggedItemId = null;
+      let fileHandle = null;
+      let fileSyncActive = false;
+      let undoStack = [];
+      let selectedFolderColor = FOLDER_COLORS[0];
+      let currentPlayingItemId = null;
+
+      /* ==================== DOM References ==================== */
+      const $ = (id) => document.getElementById(id);
+      const videoListEl = $('videoList');
+      const streamerTabsEl = $('streamerTabs');
+      const folderNavListEl = $('folderNavList');
+      const channelNavListEl = $('channelNavList');
+      const addUrlInput = $('addUrlInput');
+      const addTitleInput = $('addTitleInput');
+      const addChannelInput = $('addChannelInput');
+      const addPlatformSelect = $('addPlatformSelect');
+      const addFolderSelect = $('addFolderSelect');
+      const addMemoInput = $('addMemoInput');
+      const detectPreview = $('detectPreview');
+      const searchInput = $('searchInput');
+      const searchClearBtn = $('searchClearBtn');
+      const sortSelect = $('sortSelect');
+      const viewToggleBtn = $('viewToggleBtn');
+      const themeToggleBtn = $('themeToggleBtn');
+      const fileSyncBtn = $('fileSyncBtn');
+      const fileSyncLabel = $('fileSyncLabel');
+      const channelDatalist = $('channelDatalist');
+
+      /* ==================== Utilities ==================== */
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDate(ts) {
+        const d = new Date(ts);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function isLocalPath(str) {
+        if (!str) return false;
+        const s = str.trim();
+        if (/^https?:\/\//i.test(s)) return false;
+        if (/^file:\/\//i.test(s)) return true;
+        if (/^[a-zA-Z]:[\\/]/.test(s)) return true;
+        if (/^\.?\.?[\\/]/.test(s)) return true;
+        if (/^recordings[\\/]/i.test(s)) return true;
+        if (/\.(mp4|mkv|ts|webm|flv|mov|avi|m4v)$/i.test(s)) return true;
+        return false;
+      }
+
+      function toPlayableSrc(rawUrl) {
+        const s = (rawUrl || '').trim();
+        if (/^https?:\/\//i.test(s) || /^file:\/\//i.test(s)) return s;
+        // Windows absolute path -> file:///
+        if (/^[a-zA-Z]:[\\/]/.test(s)) {
+          const normalized = s.replace(/\\/g, '/');
+          return 'file:///' + encodeURI(normalized);
+        }
+        // Relative path (e.g. ./recordings/streamer/file.mp4 or recordings/...)
+        const rel = s.replace(/\\/g, '/').replace(/^\.\//, '');
+        return './' + rel.split('/').map(encodeURIComponent).join('/');
+      }
+
+      /* ==================== URL & Filename Smart Parser ==================== */
+      function extractYouTubeId(url) {
+        try {
+          const u = new URL(url);
+          const host = u.hostname.replace(/^www\./, '');
+          if (host === 'youtu.be') return u.pathname.slice(1).split('/')[0] || null;
+          if (host.includes('youtube.com')) {
+            if (u.searchParams.get('v')) return u.searchParams.get('v');
+            const m = u.pathname.match(/^\/(shorts|live|embed|v)\/([^/?#]+)/);
+            if (m) return m[2];
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function parseInput(rawInput) {
+        const raw = (rawInput || '').trim();
+        const result = {
+          url: raw,
+          platform: 'other',
+          channel: '',
+          title: '',
+          thumbnail: '',
+          isLocal: false
+        };
+
+        if (!raw) return result;
+
+        // 1. Local file or streamrecorderJS recording
+        if (isLocalPath(raw)) {
+          result.platform = 'streamrecorderJS';
+          result.isLocal = true;
+          const clean = raw.replace(/^file:\/\/\/?/i, '');
+          const parts = clean.split(/[\\/]/).filter(Boolean);
+          const filename = parts[parts.length - 1] || clean;
+          const baseName = filename.replace(/\.[^.]+$/, '');
+
+          // Match streamrecorderJS pattern: streamer_YYYYMMDD_HHMMSS_partXX
+          const srMatch = baseName.match(/^(.+?)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_(part\d+))?/i);
+          if (srMatch) {
+            const [, streamer, yy, mm, dd, hh, mi, , part] = srMatch;
+            result.channel = streamer;
+            result.title = `${streamer} (${yy}-${mm}-${dd} ${hh}:${mi}${part ? ' ' + part : ''})`;
+            // If only bare filename was dropped/picked, infer relative ./recordings/<streamer>/<filename>
+            if (parts.length === 1) {
+              result.url = `./recordings/${streamer}/${filename}`;
+            }
+          } else {
+            // Try parent folder inside recordings/<streamer>/...
+            const recIdx = parts.findIndex((p) => p.toLowerCase() === 'recordings');
+            if (recIdx !== -1 && parts[recIdx + 1] && recIdx + 1 < parts.length - 1) {
+              result.channel = parts[recIdx + 1];
+            }
+            result.title = baseName;
+          }
+          return result;
+        }
+
+        // 2. Web URL parsing
+        let normalizedUrl = raw;
+        if (!/^https?:\/\//i.test(normalizedUrl) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(normalizedUrl)) {
+          normalizedUrl = 'https://' + normalizedUrl;
+          result.url = normalizedUrl;
+        }
+
+        try {
+          const u = new URL(normalizedUrl);
+          const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+          const pathParts = u.pathname.split('/').filter(Boolean);
+
+          // YouTube (videos, shorts, channels, playlists)
+          if (host === 'youtu.be' || host.endsWith('youtube.com')) {
+            result.platform = 'youtube';
+            const vid = extractYouTubeId(normalizedUrl);
+            const listId = u.searchParams.get('list');
+            if (pathParts[0] === 'playlist' || listId) {
+              result.isPlaylist = true;
+            }
+            if (vid) {
+              result.thumbnail = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+              result.title = listId ? `YouTube 재생목록 영상 (${vid})` : `YouTube 영상 (${vid})`;
+            } else if (pathParts[0] === 'playlist' && listId) {
+              result.title = `YouTube 재생목록 (${listId.slice(0, 12)})`;
+            }
+            if (pathParts[0] && pathParts[0].startsWith('@')) {
+              result.channel = decodeURIComponent(pathParts[0]);
+              if (!vid && !result.isPlaylist) result.title = `${result.channel} (YouTube 채널)`;
+            } else if ((pathParts[0] === 'c' || pathParts[0] === 'user') && pathParts[1]) {
+              result.channel = decodeURIComponent(pathParts[1]);
+              if (!vid && !result.isPlaylist) result.title = `${result.channel} (YouTube 채널)`;
+            }
+            return result;
+          }
+
+          // Patreon (creators, posts, collections/playlists)
+          if (host.endsWith('patreon.com')) {
+            result.platform = 'patreon';
+            const reserved = new Set(['posts', 'home', 'login', 'signup', 'join', 'checkout', 'collection', 'collections', 'cw', 'messages', 'settings', 'search']);
+            if (pathParts[0] === 'c' && pathParts[1]) {
+              result.channel = decodeURIComponent(pathParts[1]);
+            } else if (pathParts[0] === 'cw' && pathParts[1]) {
+              result.channel = decodeURIComponent(pathParts[1]);
+            } else if (pathParts[0] && !reserved.has(pathParts[0].toLowerCase())) {
+              result.channel = decodeURIComponent(pathParts[0]);
+            }
+
+            // Detect Patreon Collection (playlist), e.g. /collection/2283448?view=expanded or /c/<creator>/collections/...
+            const colIdx = pathParts.findIndex((p) => p.toLowerCase() === 'collection' || p.toLowerCase() === 'collections');
+            if (colIdx !== -1) {
+              result.isPlaylist = true;
+              const colId = pathParts[colIdx + 1] ? decodeURIComponent(pathParts[colIdx + 1]) : '';
+              if (result.channel) {
+                result.title = colId ? `${result.channel} 컬렉션 #${colId}` : `${result.channel} 컬렉션`;
+              } else {
+                result.title = colId ? `Patreon 컬렉션 #${colId}` : 'Patreon 컬렉션';
+              }
+            } else if (pathParts[0] === 'posts' && pathParts[1]) {
+              // e.g. my-cool-video-12345678
+              const slug = decodeURIComponent(pathParts[1]).replace(/-\d+$/, '').replace(/-/g, ' ');
+              result.title = slug ? slug : `Patreon 포스트`;
+            } else if (result.channel) {
+              result.title = `${result.channel} — Patreon`;
+            } else {
+              result.title = 'Patreon 링크';
+            }
+            return result;
+          }
+
+          // Streaming platforms commonly used with streamrecorderJS
+          if (
+            host.endsWith('twitch.tv') ||
+            host.endsWith('chzzk.naver.com') ||
+            host.endsWith('sooplive.co.kr') ||
+            host.endsWith('afreecatv.com') ||
+            host.endsWith('kick.com') ||
+            host.endsWith('twitcasting.tv')
+          ) {
+            result.platform = 'streamrecorderJS';
+            if (host.endsWith('twitch.tv') || host.endsWith('kick.com')) {
+              if (pathParts[0] && pathParts[0] !== 'videos') {
+                result.channel = decodeURIComponent(pathParts[0]);
+              }
+            } else if (pathParts[0] && !['live', 'video', 'videos'].includes(pathParts[0])) {
+              result.channel = decodeURIComponent(pathParts[0]);
+            }
+            result.title = result.channel ? `${result.channel} (${host})` : `${host}${u.pathname}`;
+            return result;
+          }
+
+          // Other web URL
+          result.platform = 'other';
+          result.title = `${host}${u.pathname !== '/' ? u.pathname : ''}`;
+        } catch (_) {
+          result.title = raw;
+        }
+
+        return result;
+      }
+
+      async function fetchJsonWithTimeout(url, timeoutMs = 6000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const resp = await fetch(url, { signal: controller.signal });
+          if (!resp.ok) return null;
+          return await resp.json();
+        } catch (_) {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function cleanFetchedTitle(rawTitle) {
+        let t = (rawTitle || '').trim();
+        if (!t) return '';
+        t = t.replace(/\s*[-|]\s*(YouTube|Patreon)\s*$/i, '').trim();
+        // Ignore generic login/site titles
+        if (/^(patreon|youtube|log\s*in|sign\s*in|just a moment|access denied|attention required)/i.test(t)) {
+          return '';
+        }
+        return t;
+      }
+
+      async function fetchLinkMetadata(url, platform) {
+        const result = { title: '', channel: '', thumbnail: '' };
+        if (!/^https?:\/\//i.test(url)) return null;
+
+        // 1. YouTube: try official oEmbed (supports videos, shorts, AND playlists) + noembed fallback
+        if (platform === 'youtube') {
+          const ytData = await fetchJsonWithTimeout(
+            `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
+            5000
+          );
+          if (ytData) {
+            result.title = cleanFetchedTitle(ytData.title);
+            result.channel = (ytData.author_name || '').trim();
+            result.thumbnail = ytData.thumbnail_url || '';
+          }
+
+          if (!result.title || !result.thumbnail) {
+            const noembed = await fetchJsonWithTimeout(
+              `https://noembed.com/embed?url=${encodeURIComponent(url)}`,
+              5000
+            );
+            if (noembed && !noembed.error) {
+              if (!result.title) result.title = cleanFetchedTitle(noembed.title);
+              if (!result.channel) result.channel = (noembed.author_name || '').trim();
+              if (!result.thumbnail) result.thumbnail = noembed.thumbnail_url || '';
+            }
+          }
+        }
+
+        // 2. General OpenGraph fallback (Patreon collections/posts, YouTube playlists fallback, other sites)
+        if (!result.title || !result.thumbnail) {
+          const ml = await fetchJsonWithTimeout(
+            `https://api.microlink.io/?url=${encodeURIComponent(url)}`,
+            7000
+          );
+          if (ml && ml.status === 'success' && ml.data) {
+            const d = ml.data;
+            const ogTitle = cleanFetchedTitle(d.title);
+            if (!result.title && ogTitle) result.title = ogTitle;
+            if (!result.channel && d.author && !/^(patreon|youtube)$/i.test(d.author.trim())) {
+              result.channel = d.author.trim();
+            }
+            const imgUrl = (d.image && d.image.url) || '';
+            if (!result.thumbnail && imgUrl && !/patreon.*favicon|default_avatar/i.test(imgUrl)) {
+              result.thumbnail = imgUrl;
+            }
+          }
+        }
+
+        return (result.title || result.channel || result.thumbnail) ? result : null;
+      }
+
+      function resizeImageFileToDataUrl(file, maxW = 480) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.min(1, maxW / img.width);
+              const w = Math.round(img.width * scale);
+              const h = Math.round(img.height * scale);
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* ==================== Persistence (localStorage + IndexedDB + Local JSON File) ==================== */
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGet(key) {
+        try {
+          const db = await openIDB();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function idbSet(key, val) {
+        try {
+          const db = await openIDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(val, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      async function saveState() {
+        const payload = JSON.stringify(state);
+        try {
+          localStorage.setItem(STORAGE_KEY, payload);
+        } catch (_) {}
+        idbSet('watchlist_data', state);
+
+        if (fileHandle && fileSyncActive) {
+          try {
+            const writable = await fileHandle.createWritable();
+            await writable.write(JSON.stringify(state, null, 2));
+            await writable.close();
+          } catch (err) {
+            fileSyncActive = false;
+            updateSyncUI();
+            showToast('로컬 JSON 자동저장 권한이 해제되었습니다. 다시 연결해 주세요.');
+          }
+        }
+      }
+
+      async function loadState() {
+        let loaded = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) loaded = JSON.parse(raw);
+        } catch (_) {}
+
+        if (!loaded) {
+          const idbData = await idbGet('watchlist_data');
+          if (idbData && Array.isArray(idbData.items)) {
+            loaded = idbData;
+          }
+        }
+
+        if (loaded) {
+          state.items = Array.isArray(loaded.items) ? loaded.items : [];
+          state.folders = Array.isArray(loaded.folders) ? loaded.folders : [];
+          state.streamers = Array.isArray(loaded.streamers) ? loaded.streamers : [];
+          state.settings = Object.assign({ theme: 'dark', view: 'list', sort: 'manual' }, loaded.settings || {});
+        }
+
+        // Check saved FileSystemFileHandle (user can re-authorize with 1 click)
+        const savedHandle = await idbGet('json_file_handle');
+        if (savedHandle) {
+          fileHandle = savedHandle;
+          try {
+            const perm = await fileHandle.queryPermission({ mode: 'readwrite' });
+            if (perm === 'granted') {
+              fileSyncActive = true;
+              const file = await fileHandle.getFile();
+              const text = await file.text();
+              if (text.trim()) {
+                const parsed = JSON.parse(text);
+                if (Array.isArray(parsed.items)) {
+                  state.items = parsed.items;
+                  state.folders = Array.isArray(parsed.folders) ? parsed.folders : state.folders;
+                  state.streamers = Array.isArray(parsed.streamers) ? parsed.streamers : state.streamers;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        applySettings();
+        updateSyncUI();
+      }
+
+      function updateSyncUI() {
+        if (fileHandle && fileSyncActive) {
+          fileSyncBtn.classList.add('synced');
+          fileSyncLabel.textContent = `JSON 동기화: ${fileHandle.name}`;
+        } else if (fileHandle) {
+          fileSyncBtn.classList.remove('synced');
+          fileSyncLabel.textContent = `JSON 재연결 (${fileHandle.name})`;
+        } else {
+          fileSyncBtn.classList.remove('synced');
+          fileSyncLabel.textContent = '로컬 JSON 연결';
+        }
+      }
+
+      async function connectLocalJsonFile() {
+        if (!window.showSaveFilePicker) {
+          showToast('이 브라우저는 로컬 파일 자동 동기화를 지원하지 않습니다. 백업/복원 버튼을 이용해 주세요.');
+          return;
+        }
+        try {
+          if (fileHandle && !fileSyncActive) {
+            const perm = await fileHandle.requestPermission({ mode: 'readwrite' });
+            if (perm === 'granted') {
+              fileSyncActive = true;
+              await saveState();
+              updateSyncUI();
+              showToast(`'${fileHandle.name}' 자동 저장이 다시 연결되었습니다.`);
+              return;
+            }
+          }
+
+          const handle = await window.showSaveFilePicker({
+            suggestedName: '볼_영상_목록_데이터.json',
+            types: [{ description: 'JSON 파일', accept: { 'application/json': ['.json'] } }]
+          });
+          fileHandle = handle;
+          fileSyncActive = true;
+          await idbSet('json_file_handle', handle);
+
+          // If chosen file already has data and current list is empty, offer/load it
+          try {
+            const existingFile = await handle.getFile();
+            const txt = await existingFile.text();
+            if (txt.trim() && state.items.length === 0) {
+              const parsed = JSON.parse(txt);
+              if (Array.isArray(parsed.items)) {
+                state.items = parsed.items;
+                state.folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+              }
+            }
+          } catch (_) {}
+
+          await saveState();
+          updateSyncUI();
+          renderAll();
+          showToast(`'${handle.name}' 파일에 변경사항이 자동 저장됩니다.`);
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            showToast('파일 연결 중 오류가 발생했습니다.');
+          }
+        }
+      }
+
+      /* ==================== Settings & UI Helpers ==================== */
+      function applySettings() {
+        document.documentElement.setAttribute('data-theme', state.settings.theme || 'dark');
+        themeToggleBtn.textContent = state.settings.theme === 'light' ? '☀️' : '🌙';
+        videoListEl.classList.toggle('grid-view', state.settings.view === 'grid');
+        viewToggleBtn.textContent = state.settings.view === 'grid' ? '☰' : '⊞';
+        sortSelect.value = state.settings.sort || 'manual';
+      }
+
+      function showToast(message, options = {}) {
+        const wrap = $('toastWrap');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+        if (options.actionLabel && options.onAction) {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary';
+          btn.style.padding = '4px 10px';
+          btn.style.fontSize = '12px';
+          btn.textContent = options.actionLabel;
+          btn.onclick = () => {
+            options.onAction();
+            el.remove();
+          };
+          el.appendChild(btn);
+        }
+
+        wrap.appendChild(el);
+        const duration = options.duration || 3500;
+        setTimeout(() => {
+          if (el.parentNode) el.remove();
+        }, duration);
+      }
+
+      function openModal(id) {
+        $(id).classList.add('open');
+      }
+      function closeModal(id) {
+        $(id).classList.remove('open');
+      }
+
+      /* ==================== CRUD: Videos ==================== */
+      async function addVideoItem({ url, title, channel, platform, folderId, memo }) {
+        const parsed = parseInput(url);
+        const finalPlatform = platform && platform !== 'auto' ? platform : parsed.platform;
+        const fallbackActiveStreamer = (activeStreamer && activeStreamer !== 'all' && activeStreamer !== '__none__') ? activeStreamer : '';
+        const finalChannel = (channel || '').trim() || parsed.channel || fallbackActiveStreamer;
+        const finalTitle = (title || '').trim() || parsed.title || parsed.url;
+
+        const minOrder = state.items.reduce((acc, it) => Math.min(acc, it.order ?? 0), 0);
+        const item = {
+          id: uid(),
+          url: parsed.url,
+          title: finalTitle,
+          platform: finalPlatform,
+          channel: finalChannel,
+          folderId: folderId || '',
+          memo: (memo || '').trim(),
+          thumbnail: parsed.thumbnail || '',
+          isLocal: parsed.isLocal,
+          isPlaylist: !!parsed.isPlaylist,
+          order: minOrder - 1,
+          createdAt: Date.now()
+        };
+
+        state.items.unshift(item);
+        await saveState();
+        renderAll();
+
+        // Background metadata auto-fill (YouTube videos/playlists, Patreon collections/posts, other web links)
+        if (!item.isLocal && /^https?:\/\//i.test(item.url)) {
+          const meta = await fetchLinkMetadata(item.url, item.platform);
+          if (meta) {
+            const target = state.items.find((x) => x.id === item.id);
+            if (target) {
+              let changed = false;
+              if (!(title || '').trim() && meta.title) {
+                target.title = meta.title;
+                changed = true;
+              }
+              if (!(channel || '').trim() && !parsed.channel && !fallbackActiveStreamer && meta.channel) {
+                target.channel = meta.channel;
+                changed = true;
+              }
+              if (!target.thumbnail && meta.thumbnail) {
+                target.thumbnail = meta.thumbnail;
+                changed = true;
+              }
+              if (changed) {
+                await saveState();
+                renderAll();
+              }
+            }
+          }
+        }
+
+        return item;
+      }
+
+      async function deleteVideoItem(id, reason = '시청 완료로 삭제됨') {
+        const idx = state.items.findIndex((x) => x.id === id);
+        if (idx === -1) return;
+        const [removed] = state.items.splice(idx, 1);
+        undoStack.push({ item: removed, index: idx });
+        await saveState();
+        renderAll();
+
+        showToast(`'${removed.title.slice(0, 28)}${removed.title.length > 28 ? '…' : ''}' ${reason}`, {
+          actionLabel: '되돌리기',
+          duration: 6000,
+          onAction: async () => {
+            const last = undoStack.pop();
+            if (!last) return;
+            state.items.splice(Math.min(last.index, state.items.length), 0, last.item);
+            await saveState();
+            renderAll();
+            showToast('삭제가 취소되었습니다.');
+          }
+        });
+      }
+
+      async function moveItemToFolder(itemId, folderId) {
+        const item = state.items.find((x) => x.id === itemId);
+        if (!item) return;
+        if (item.folderId === folderId) return;
+        item.folderId = folderId;
+        await saveState();
+        renderAll();
+        const folderName = folderId
+          ? (state.folders.find((f) => f.id === folderId)?.name || '폴더')
+          : '미분류';
+        showToast(`'${folderName}'(으)로 이동했습니다.`);
+      }
+
+      async function moveItemToStreamer(itemId, streamerName) {
+        const item = state.items.find((x) => x.id === itemId);
+        if (!item) return;
+        const nextName = streamerName === '__none__' ? '' : streamerName;
+        if ((item.channel || '') === nextName) return;
+        item.channel = nextName;
+        await saveState();
+        renderAll();
+        showToast(nextName ? `'${nextName}' 탭으로 이동했습니다.` : `'미지정'으로 이동했습니다.`);
+      }
+
+      async function addCustomStreamer() {
+        const raw = prompt('새로 만들 스트리머(채널) 탭 이름을 입력하세요:');
+        if (!raw) return;
+        const name = raw.trim();
+        if (!name) return;
+        const exists = state.streamers.some((s) => s.toLowerCase() === name.toLowerCase());
+        if (!exists) {
+          state.streamers.push(name);
+          await saveState();
+        }
+        activeStreamer = name;
+        renderAll();
+        showToast(`'${name}' 스트리머 탭이 생성되었습니다.`);
+      }
+
+      async function renameStreamer(oldName) {
+        const raw = prompt(`'${oldName}' 스트리머(채널) 이름을 무엇으로 변경할까요?\n(해당 스트리머의 모든 영상에 일괄 적용됩니다.)`, oldName);
+        if (!raw) return;
+        const newName = raw.trim();
+        if (!newName || newName === oldName) return;
+
+        const oldLower = oldName.toLowerCase();
+        let count = 0;
+        state.items.forEach((it) => {
+          if ((it.channel || '').trim().toLowerCase() === oldLower) {
+            it.channel = newName;
+            count++;
+          }
+        });
+        state.streamers = state.streamers.map((s) => (s.toLowerCase() === oldLower ? newName : s));
+        // Deduplicate state.streamers case-insensitively
+        const seen = new Set();
+        state.streamers = state.streamers.filter((s) => {
+          const k = s.toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+
+        if (activeStreamer.toLowerCase() === oldLower) {
+          activeStreamer = newName;
+        }
+        await saveState();
+        renderAll();
+        showToast(`'${oldName}' → '${newName}' (${count}개 영상 변경됨)`);
+      }
+
+      async function removeCustomStreamer(name) {
+        const lower = name.toLowerCase();
+        const hasItems = state.items.some((it) => (it.channel || '').trim().toLowerCase() === lower);
+        if (hasItems) {
+          if (!confirm(`'${name}' 탭을 제거하고 소속 영상들의 스트리머 지정을 해제할까요? (영상은 삭제되지 않습니다.)`)) return;
+          state.items.forEach((it) => {
+            if ((it.channel || '').trim().toLowerCase() === lower) it.channel = '';
+          });
+        }
+        state.streamers = state.streamers.filter((s) => s.toLowerCase() !== lower);
+        if (activeStreamer.toLowerCase() === lower) activeStreamer = 'all';
+        await saveState();
+        renderAll();
+        showToast(`'${name}' 탭이 제거되었습니다.`);
+      }
+
+      /* ==================== CRUD: Folders ==================== */
+      function renderFolderColorPicker() {
+        const wrap = $('folderColorPicker');
+        wrap.innerHTML = '';
+        FOLDER_COLORS.forEach((c) => {
+          const sw = document.createElement('div');
+          sw.className = 'color-swatch' + (c === selectedFolderColor ? ' selected' : '');
+          sw.style.background = c;
+          sw.onclick = () => {
+            selectedFolderColor = c;
+            renderFolderColorPicker();
+          };
+          wrap.appendChild(sw);
+        });
+      }
+
+      function openFolderModal(folderId = null) {
+        const existing = folderId ? state.folders.find((f) => f.id === folderId) : null;
+        $('folderModalTitle').textContent = existing ? '폴더 수정' : '새 폴더 만들기';
+        $('folderEditId').value = existing ? existing.id : '';
+        $('folderNameInput').value = existing ? existing.name : '';
+        selectedFolderColor = existing ? existing.color : FOLDER_COLORS[state.folders.length % FOLDER_COLORS.length];
+        renderFolderColorPicker();
+        openModal('folderModal');
+        setTimeout(() => $('folderNameInput').focus(), 50);
+      }
+
+      async function deleteFolder(folderId) {
+        const folder = state.folders.find((f) => f.id === folderId);
+        if (!folder) return;
+        if (!confirm(`'${folder.name}' 폴더를 삭제할까요?\n(안의 영상들은 삭제되지 않고 '미분류'로 이동합니다.)`)) return;
+        state.folders = state.folders.filter((f) => f.id !== folderId);
+        state.items.forEach((it) => {
+          if (it.folderId === folderId) it.folderId = '';
+        });
+        if (activeFilter.type === 'folder' && activeFilter.value === folderId) {
+          activeFilter = { type: 'all', value: 'all', platform: null };
+        }
+        await saveState();
+        renderAll();
+        showToast(`'${folder.name}' 폴더가 삭제되었습니다.`);
+      }
+
+      /* ==================== Filtering & Sorting ==================== */
+      function getScopeItems() {
+        let list = [...state.items];
+
+        if (activeFilter.type === 'platform') {
+          list = list.filter((x) => x.platform === activeFilter.value);
+        } else if (activeFilter.type === 'folder') {
+          if (activeFilter.value === '__none__') {
+            list = list.filter((x) => !x.folderId);
+          } else {
+            list = list.filter((x) => x.folderId === activeFilter.value);
+          }
+        } else if (activeFilter.type === 'channel') {
+          list = list.filter((x) =>
+            (x.channel || '').toLowerCase() === activeFilter.value.toLowerCase() &&
+            (!activeFilter.platform || x.platform === activeFilter.platform)
+          );
+        }
+
+        return list;
+      }
+
+      function getFilteredItems() {
+        let list = getScopeItems();
+
+        if (activeStreamer === '__none__') {
+          list = list.filter((x) => !(x.channel || '').trim());
+        } else if (activeStreamer && activeStreamer !== 'all') {
+          const target = activeStreamer.toLowerCase();
+          list = list.filter((x) => (x.channel || '').trim().toLowerCase() === target);
+        }
+
+        if (searchQuery.trim()) {
+          const q = searchQuery.trim().toLowerCase();
+          list = list.filter((x) =>
+            (x.title || '').toLowerCase().includes(q) ||
+            (x.channel || '').toLowerCase().includes(q) ||
+            (x.url || '').toLowerCase().includes(q) ||
+            (x.memo || '').toLowerCase().includes(q)
+          );
+        }
+
+        const sortMode = state.settings.sort || 'manual';
+        if (sortMode === 'manual') {
+          list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        } else if (sortMode === 'newest') {
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        } else if (sortMode === 'oldest') {
+          list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        } else if (sortMode === 'channel') {
+          list.sort((a, b) => (a.channel || 'zzz').localeCompare(b.channel || 'zzz', 'ko'));
+        } else if (sortMode === 'title') {
+          list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko'));
+        }
+
+        return list;
+      }
+
+      /* ==================== Rendering ==================== */
+      function renderSidebar() {
+        // Counts
+        $('count-all').textContent = state.items.length;
+        $('count-unassigned').textContent = state.items.filter((x) => !x.folderId).length;
+        ['youtube', 'patreon', 'streamrecorderJS', 'other'].forEach((p) => {
+          const el = $(`count-${p}`);
+          if (el) el.textContent = state.items.filter((x) => x.platform === p).length;
+        });
+
+        // Folders
+        folderNavListEl.innerHTML = '';
+        if (state.folders.length === 0) {
+          const hint = document.createElement('div');
+          hint.style.cssText = 'font-size:12px;color:var(--text-subtle);padding:6px 10px;';
+          hint.textContent = '폴더가 없습니다. + 추가로 만들어보세요.';
+          folderNavListEl.appendChild(hint);
+        } else {
+          state.folders.forEach((f) => {
+            const count = state.items.filter((x) => x.folderId === f.id).length;
+            const el = document.createElement('div');
+            el.className = 'nav-item' + (activeFilter.type === 'folder' && activeFilter.value === f.id ? ' active' : '');
+            el.dataset.filterType = 'folder';
+            el.dataset.filterValue = f.id;
+            el.dataset.dropFolder = f.id;
+            el.innerHTML = `
+              <span class="dot" style="background:${escapeHtml(f.color)}"></span>
+              <span class="nav-label">${escapeHtml(f.name)}</span>
+              <span class="nav-count hide-on-hover">${count}</span>
+              <span class="nav-actions">
+                <button class="mini-icon-btn edit-folder-btn" title="폴더 이름/색상 수정">✎</button>
+                <button class="mini-icon-btn danger del-folder-btn" title="폴더 삭제">✕</button>
+              </span>
+            `;
+            el.querySelector('.edit-folder-btn').onclick = (e) => {
+              e.stopPropagation();
+              openFolderModal(f.id);
+            };
+            el.querySelector('.del-folder-btn').onclick = (e) => {
+              e.stopPropagation();
+              deleteFolder(f.id);
+            };
+            folderNavListEl.appendChild(el);
+          });
+        }
+
+        // Auto-classified Channels grouped by Platform
+        channelNavListEl.innerHTML = '';
+        const grouped = { youtube: new Map(), patreon: new Map(), streamrecorderJS: new Map(), other: new Map() };
+        const allChannelNames = new Set();
+
+        state.items.forEach((it) => {
+          const ch = (it.channel || '').trim();
+          if (!ch) return;
+          allChannelNames.add(ch);
+          const p = grouped[it.platform] ? it.platform : 'other';
+          const key = ch.toLowerCase();
+          if (!grouped[p].has(key)) {
+            grouped[p].set(key, { name: ch, count: 0 });
+          }
+          grouped[p].get(key).count++;
+        });
+
+        // Update datalist for autocomplete
+        channelDatalist.innerHTML = [...allChannelNames]
+          .sort((a, b) => a.localeCompare(b, 'ko'))
+          .map((c) => `<option value="${escapeHtml(c)}"></option>`)
+          .join('');
+
+        let hasAnyChannel = false;
+        const order = [
+          { key: 'youtube', label: 'YouTube 채널' },
+          { key: 'patreon', label: 'Patreon 채널' },
+          { key: 'streamrecorderJS', label: 'streamrecorderJS 채널' },
+          { key: 'other', label: '기타 채널' }
+        ];
+
+        order.forEach(({ key, label }) => {
+          const map = grouped[key];
+          if (map.size === 0) return;
+          hasAnyChannel = true;
+
+          const header = document.createElement('div');
+          header.className = 'channel-group-title';
+          header.innerHTML = `<span class="dot" style="background:${PLATFORM_META[key].color}"></span><span>${label}</span>`;
+          channelNavListEl.appendChild(header);
+
+          [...map.values()]
+            .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'))
+            .forEach((ch) => {
+              const isActive =
+                activeStreamer !== 'all' &&
+                activeStreamer !== '__none__' &&
+                activeStreamer.toLowerCase() === ch.name.toLowerCase() &&
+                (activeFilter.type === 'all' || (activeFilter.type === 'platform' && activeFilter.value === key));
+              const el = document.createElement('div');
+              el.className = 'nav-item' + (isActive ? ' active' : '');
+              el.dataset.filterType = 'channel';
+              el.dataset.filterValue = ch.name;
+              el.dataset.filterPlatform = key;
+              el.innerHTML = `
+                <span style="font-size:12px;opacity:0.7;">#</span>
+                <span class="nav-label">${escapeHtml(ch.name)}</span>
+                <span class="nav-count">${ch.count}</span>
+              `;
+              channelNavListEl.appendChild(el);
+            });
+        });
+
+        if (!hasAnyChannel) {
+          const hint = document.createElement('div');
+          hint.style.cssText = 'font-size:12px;color:var(--text-subtle);padding:6px 10px;';
+          hint.textContent = '링크를 추가하면 채널별로 자동 분류됩니다.';
+          channelNavListEl.appendChild(hint);
+        }
+
+        // Sync active class on static nav items
+        document.querySelectorAll('.sidebar .nav-item[data-filter-type]').forEach((el) => {
+          const t = el.dataset.filterType;
+          const v = el.dataset.filterValue;
+          const p = el.dataset.filterPlatform || null;
+          const match =
+            t === activeFilter.type &&
+            v === activeFilter.value &&
+            (t !== 'channel' || p === activeFilter.platform);
+          el.classList.toggle('active', match);
+        });
+
+        // Populate folder dropdowns
+        const folderOpts = `<option value="">폴더: 미분류</option>` +
+          state.folders.map((f) => `<option value="${escapeHtml(f.id)}">📁 ${escapeHtml(f.name)}</option>`).join('');
+        const prevAddFolder = addFolderSelect.value;
+        addFolderSelect.innerHTML = folderOpts;
+        if (state.folders.some((f) => f.id === prevAddFolder)) {
+          addFolderSelect.value = prevAddFolder;
+        } else if (activeFilter.type === 'folder' && activeFilter.value !== '__none__') {
+          addFolderSelect.value = activeFilter.value;
+        }
+
+        $('editFolder').innerHTML = folderOpts;
+        bindFolderDropTargets();
+      }
+
+      function renderStreamerTabs() {
+        const scopeItems = getScopeItems();
+        const map = new Map();
+        let unassignedCount = 0;
+
+        // Include custom-added streamers (visible when in 'all' or 'folder' or matching platform)
+        state.streamers.forEach((s) => {
+          const clean = (s || '').trim();
+          if (!clean) return;
+          const key = clean.toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, { name: clean, count: 0, platforms: new Set(), isCustom: true });
+          }
+        });
+
+        scopeItems.forEach((it) => {
+          const ch = (it.channel || '').trim();
+          if (!ch) {
+            unassignedCount++;
+            return;
+          }
+          const key = ch.toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, { name: ch, count: 0, platforms: new Set(), isCustom: false });
+          }
+          const entry = map.get(key);
+          entry.count++;
+          entry.platforms.add(it.platform || 'other');
+        });
+
+        // Also update datalist with custom streamers
+        const allNames = new Set(state.streamers.filter(Boolean));
+        state.items.forEach((it) => {
+          if ((it.channel || '').trim()) allNames.add(it.channel.trim());
+        });
+        channelDatalist.innerHTML = [...allNames]
+          .sort((a, b) => a.localeCompare(b, 'ko'))
+          .map((c) => `<option value="${escapeHtml(c)}"></option>`)
+          .join('');
+
+        // Keep activeStreamer valid (if no longer exists and not custom, fall back to 'all')
+        if (activeStreamer !== 'all' && activeStreamer !== '__none__') {
+          if (!map.has(activeStreamer.toLowerCase())) {
+            activeStreamer = 'all';
+          }
+        } else if (activeStreamer === '__none__' && unassignedCount === 0) {
+          activeStreamer = 'all';
+        }
+
+        // Update Quick Add channel placeholder & target badge to reflect active streamer tab
+        const targetBadge = $('addTargetBadge');
+        if (activeStreamer && activeStreamer !== 'all' && activeStreamer !== '__none__') {
+          addChannelInput.placeholder = `스트리머 / 채널 (비우면 '${activeStreamer}' 자동 지정)`;
+          if (targetBadge) targetBadge.textContent = `추가 대상: @${activeStreamer}`;
+        } else {
+          addChannelInput.placeholder = '스트리머 / 채널 (비우면 자동 분류)';
+          if (targetBadge) targetBadge.textContent = '자동 분류';
+        }
+
+        streamerTabsEl.innerHTML = '';
+
+        // 1. "전체" Tab
+        const allTab = document.createElement('button');
+        allTab.type = 'button';
+        allTab.className = 'streamer-tab' + (activeStreamer === 'all' ? ' active' : '');
+        allTab.innerHTML = `<span>전체</span><span class="tab-count">${scopeItems.length}</span>`;
+        allTab.onclick = () => setStreamerTab('all');
+        streamerTabsEl.appendChild(allTab);
+
+        // 2. Per-Streamer Tabs
+        const sortedStreamers = [...map.values()].sort(
+          (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko')
+        );
+
+        sortedStreamers.forEach((st) => {
+          const isActive = activeStreamer !== 'all' && activeStreamer !== '__none__' && activeStreamer.toLowerCase() === st.name.toLowerCase();
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = 'streamer-tab' + (isActive ? ' active' : '');
+          tab.dataset.dropStreamer = st.name;
+
+          // Pick dot color if single platform
+          let dotHtml = '';
+          if (st.platforms.size === 1) {
+            const p = [...st.platforms][0];
+            const c = PLATFORM_META[p]?.color || 'var(--accent)';
+            dotHtml = `<span class="dot" style="background:${isActive ? '#fff' : c};width:6px;height:6px;"></span>`;
+          }
+
+          tab.innerHTML = `
+            ${dotHtml}
+            <span>${escapeHtml(st.name)}</span>
+            <span class="tab-count">${st.count}</span>
+            ${isActive ? `<span class="streamer-tab-edit" title="스트리머 이름 변경">✎</span>` : ''}
+          `;
+          tab.onclick = (e) => {
+            if (e.target.closest('.streamer-tab-edit')) {
+              e.stopPropagation();
+              renameStreamer(st.name);
+              return;
+            }
+            setStreamerTab(st.name);
+          };
+
+          // Drag & Drop video card onto streamer tab
+          tab.ondragover = (e) => {
+            if (!draggedItemId) return;
+            e.preventDefault();
+            tab.classList.add('drop-target');
+          };
+          tab.ondragleave = () => tab.classList.remove('drop-target');
+          tab.ondrop = async (e) => {
+            if (!draggedItemId) return;
+            e.preventDefault();
+            tab.classList.remove('drop-target');
+            await moveItemToStreamer(draggedItemId, st.name);
+          };
+
+          streamerTabsEl.appendChild(tab);
+        });
+
+        // 3. "미지정" Tab (when unassigned items exist)
+        if (unassignedCount > 0) {
+          const noneTab = document.createElement('button');
+          noneTab.type = 'button';
+          noneTab.className = 'streamer-tab' + (activeStreamer === '__none__' ? ' active' : '');
+          noneTab.innerHTML = `<span>미지정</span><span class="tab-count">${unassignedCount}</span>`;
+          noneTab.onclick = () => setStreamerTab('__none__');
+          noneTab.ondragover = (e) => {
+            if (!draggedItemId) return;
+            e.preventDefault();
+            noneTab.classList.add('drop-target');
+          };
+          noneTab.ondragleave = () => noneTab.classList.remove('drop-target');
+          noneTab.ondrop = async (e) => {
+            if (!draggedItemId) return;
+            e.preventDefault();
+            noneTab.classList.remove('drop-target');
+            await moveItemToStreamer(draggedItemId, '__none__');
+          };
+          streamerTabsEl.appendChild(noneTab);
+        }
+
+        // Header actions for active streamer tab
+        const headerActions = $('streamerHeaderActions');
+        headerActions.innerHTML = '';
+        if (activeStreamer && activeStreamer !== 'all' && activeStreamer !== '__none__') {
+          const renameBtn = document.createElement('button');
+          renameBtn.type = 'button';
+          renameBtn.className = 'btn';
+          renameBtn.textContent = '✎ 스트리머 이름 변경';
+          renameBtn.onclick = () => renameStreamer(activeStreamer);
+          headerActions.appendChild(renameBtn);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'btn btn-danger';
+          removeBtn.textContent = '✕ 탭 제거';
+          removeBtn.onclick = () => removeCustomStreamer(activeStreamer);
+          headerActions.appendChild(removeBtn);
+        }
+      }
+
+      function getFilterHeading() {
+        let base = '전체 영상';
+        if (activeFilter.type === 'platform') base = PLATFORM_META[activeFilter.value]?.label || activeFilter.value;
+        else if (activeFilter.type === 'folder') {
+          if (activeFilter.value === '__none__') base = '미분류 (폴더 없음)';
+          else {
+            const f = state.folders.find((x) => x.id === activeFilter.value);
+            base = f ? `📁 ${f.name}` : '폴더';
+          }
+        } else if (activeFilter.type === 'channel') {
+          const pLabel = PLATFORM_META[activeFilter.platform]?.label || '';
+          base = `${activeFilter.value} (${pLabel})`;
+        }
+
+        if (activeStreamer === '__none__') return `${base} · 미지정`;
+        if (activeStreamer && activeStreamer !== 'all') {
+          return activeFilter.type === 'all' ? `@${activeStreamer}` : `${base} · @${activeStreamer}`;
+        }
+        return base;
+      }
+
+      function renderVideoList() {
+        const items = getFilteredItems();
+        $('currentFilterTitle').textContent = getFilterHeading();
+        $('currentFilterCount').textContent = `${items.length}개`;
+
+        videoListEl.innerHTML = '';
+
+        if (items.length === 0) {
+          videoListEl.innerHTML = `
+            <div class="empty-state">
+              <div class="big">🎬</div>
+              <strong>저장된 영상이 없습니다</strong>
+              <p>상단 입력창에 유튜브/패트리온 링크를 붙여넣거나, 로컬 동영상 파일을 드래그해 추가해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        items.forEach((item) => {
+          const pMeta = PLATFORM_META[item.platform] || PLATFORM_META.other;
+          const folder = item.folderId ? state.folders.find((f) => f.id === item.folderId) : null;
+
+          const card = document.createElement('article');
+          card.className = 'video-card';
+          card.draggable = true;
+          card.dataset.id = item.id;
+
+          const isPlaylist = item.isPlaylist || /patreon\.com\/.*collections?\//i.test(item.url) || /youtube\.com\/playlist\?/i.test(item.url);
+          const playlistLabel = item.platform === 'patreon' ? '컬렉션' : '재생목록';
+
+          // Deterministic avatar color per streamer name
+          const streamerName = (item.channel || '').trim();
+          const avatarPalette = ['#3182f6', '#8b5cf6', '#ec4899', '#f04452', '#f97316', '#00c471', '#0ea5e9', '#14b8a6'];
+          let avatarColor = '#3182f6';
+          if (streamerName) {
+            let h = 0;
+            for (let i = 0; i < streamerName.length; i++) h = (h * 31 + streamerName.charCodeAt(i)) >>> 0;
+            avatarColor = avatarPalette[h % avatarPalette.length];
+          }
+          const avatarInitial = streamerName ? streamerName.replace(/^@/, '').charAt(0).toUpperCase() : '?';
+
+          const streamerHeaderHtml = streamerName
+            ? `<span class="streamer-chip" data-click-channel="${escapeHtml(streamerName)}" data-click-ch-platform="${item.platform}" title="'${escapeHtml(streamerName)}' 탭으로 보기">
+                 <span class="streamer-avatar" style="background:${avatarColor}">${escapeHtml(avatarInitial)}</span>
+                 <span class="streamer-name-text">${escapeHtml(streamerName)}</span>
+               </span>`
+            : `<span class="streamer-unassigned-chip" data-assign-streamer="${item.id}" title="클릭해서 스트리머 지정">+ 스트리머 지정</span>`;
+
+          const thumbHtml = item.thumbnail
+            ? `<img src="${escapeHtml(item.thumbnail)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+            : `<div class="thumb-fallback" style="color:${pMeta.color}"><span class="emoji">${isPlaylist ? '📑' : pMeta.emoji}</span><span>${isPlaylist ? playlistLabel : pMeta.label}</span></div>`;
+
+          card.innerHTML = `
+            <div class="drag-handle" title="드래그하여 순서 변경 또는 폴더로 이동">⋮⋮</div>
+            <div class="thumb-wrap" title="영상 열기 / 재생">
+              ${thumbHtml}
+              ${isPlaylist ? `<span class="thumb-playlist-pill">📑 ${playlistLabel}</span>` : ''}
+              <div class="thumb-play-overlay">▶</div>
+            </div>
+            <div class="card-body">
+              <div class="card-streamer-row">
+                ${streamerHeaderHtml}
+                <span class="badge ${pMeta.badgeClass}" data-click-platform="${item.platform}">${pMeta.label}</span>
+                ${isPlaylist ? `<span class="badge badge-playlist">📑 ${playlistLabel}</span>` : ''}
+                ${folder ? `<span class="badge badge-folder" data-click-folder="${escapeHtml(folder.id)}"><span class="dot" style="background:${escapeHtml(folder.color)};width:6px;height:6px;"></span>${escapeHtml(folder.name)}</span>` : ''}
+              </div>
+              <div class="card-title-row">
+                <span class="card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+              </div>
+              <div class="card-meta">
+                <span class="card-url" style="flex:1;min-width:0;" title="${escapeHtml(item.url)}">${escapeHtml(item.url)}</span>
+                <span style="color:var(--text-subtle);font-size:11.5px;flex-shrink:0;">${formatDate(item.createdAt)}</span>
+              </div>
+              ${item.memo ? `<div class="card-memo">${escapeHtml(item.memo)}</div>` : ''}
+            </div>
+            <div class="card-actions">
+              <button class="action-btn open-btn" title="영상 열기/재생">▶ 열기</button>
+              <button class="action-btn delete-btn" title="목록에서 바로 삭제 (되돌리기 가능)">🗑 삭제</button>
+              <button class="action-btn edit-btn" title="정보 수정">✎ 수정</button>
+              <button class="action-btn copy-btn" title="링크/경로 복사">📋 복사</button>
+            </div>
+          `;
+
+          // Open / Play
+          const openHandler = () => openVideoItem(item);
+          card.querySelector('.thumb-wrap').onclick = openHandler;
+          card.querySelector('.card-title').onclick = openHandler;
+          card.querySelector('.open-btn').onclick = openHandler;
+
+          // Copy URL/Path
+          card.querySelector('.copy-btn').onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(item.url);
+              showToast('링크/경로가 클립보드에 복사되었습니다.');
+            } catch (_) {
+              prompt('아래 경로를 복사하세요:', item.url);
+            }
+          };
+
+          // Edit
+          card.querySelector('.edit-btn').onclick = () => openEditModal(item.id);
+          card.querySelector('.card-body').ondblclick = (e) => {
+            if (e.target.closest('.badge') || e.target.closest('.card-title')) return;
+            openEditModal(item.id);
+          };
+
+          // Delete (Immediate Delete with Undo)
+          card.querySelector('.delete-btn').onclick = () => deleteVideoItem(item.id, '삭제됨');
+
+          // Badge click filters
+          const pBadge = card.querySelector('[data-click-platform]');
+          if (pBadge) {
+            pBadge.onclick = () => setFilter('platform', item.platform);
+          }
+          const cBadge = card.querySelector('[data-click-channel]');
+          if (cBadge) {
+            cBadge.onclick = () => setStreamerTab(item.channel);
+          }
+          const assignBtn = card.querySelector('[data-assign-streamer]');
+          if (assignBtn) {
+            assignBtn.onclick = () => {
+              openEditModal(item.id);
+              setTimeout(() => $('editChannel').focus(), 60);
+            };
+          }
+          const fBadge = card.querySelector('[data-click-folder]');
+          if (fBadge) {
+            fBadge.onclick = () => setFilter('folder', item.folderId);
+          }
+
+          // Drag & Drop reordering
+          card.addEventListener('dragstart', (e) => {
+            draggedItemId = item.id;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.id);
+          });
+          card.addEventListener('dragend', () => {
+            draggedItemId = null;
+            card.classList.remove('dragging');
+            document.querySelectorAll('.drag-over-top, .drag-over-bottom, .drop-target').forEach((el) => {
+              el.classList.remove('drag-over-top', 'drag-over-bottom', 'drop-target');
+            });
+          });
+          card.addEventListener('dragover', (e) => {
+            if (!draggedItemId || draggedItemId === item.id) return;
+            e.preventDefault();
+            const rect = card.getBoundingClientRect();
+            const isTop = e.clientY < rect.top + rect.height / 2;
+            card.classList.toggle('drag-over-top', isTop);
+            card.classList.toggle('drag-over-bottom', !isTop);
+          });
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over-top', 'drag-over-bottom');
+          });
+          card.addEventListener('drop', async (e) => {
+            if (!draggedItemId || draggedItemId === item.id) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = card.getBoundingClientRect();
+            const insertBefore = e.clientY < rect.top + rect.height / 2;
+            await reorderItems(draggedItemId, item.id, insertBefore);
+          });
+
+          videoListEl.appendChild(card);
+        });
+      }
+
+      async function reorderItems(sourceId, targetId, insertBefore) {
+        // Ensure manual sort so drag result is immediately visible
+        if (state.settings.sort !== 'manual') {
+          state.settings.sort = 'manual';
+          sortSelect.value = 'manual';
+        }
+        const sorted = [...state.items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const fromIdx = sorted.findIndex((x) => x.id === sourceId);
+        if (fromIdx === -1) return;
+        const [moved] = sorted.splice(fromIdx, 1);
+        let toIdx = sorted.findIndex((x) => x.id === targetId);
+        if (toIdx === -1) return;
+        if (!insertBefore) toIdx += 1;
+        sorted.splice(toIdx, 0, moved);
+
+        sorted.forEach((it, i) => { it.order = i; });
+        state.items = sorted;
+        await saveState();
+        renderVideoList();
+      }
+
+      function bindFolderDropTargets() {
+        document.querySelectorAll('[data-drop-folder]').forEach((el) => {
+          el.ondragover = (e) => {
+            if (!draggedItemId) return;
+            e.preventDefault();
+            el.classList.add('drop-target');
+          };
+          el.ondragleave = () => {
+            el.classList.remove('drop-target');
+          };
+          el.ondrop = async (e) => {
+            if (!draggedItemId) return;
+            e.preventDefault();
+            el.classList.remove('drop-target');
+            const folderId = el.dataset.dropFolder || '';
+            await moveItemToFolder(draggedItemId, folderId);
+          };
+        });
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderStreamerTabs();
+        renderVideoList();
+      }
+
+      function setStreamerTab(streamerName) {
+        activeStreamer = streamerName || 'all';
+        renderAll();
+      }
+
+      function setFilter(type, value, platform = null) {
+        if (type === 'channel') {
+          // Clicking a channel in sidebar or badge switches to that streamer tab cleanly
+          activeFilter = platform ? { type: 'platform', value: platform, platform: null } : { type: 'all', value: 'all', platform: null };
+          activeStreamer = value || 'all';
+        } else {
+          activeFilter = { type, value, platform };
+          activeStreamer = 'all';
+        }
+        renderAll();
+        $('sidebar').classList.remove('open');
+      }
+
+      /* ==================== Video Open / Local Player ==================== */
+      function openVideoItem(item) {
+        if (item.isLocal || isLocalPath(item.url)) {
+          const src = toPlayableSrc(item.url);
+          const player = $('localVideoPlayer');
+          currentPlayingItemId = item.id;
+          $('playerTitle').textContent = item.title;
+          $('playerPathText').textContent = item.url;
+          player.src = src;
+          openModal('playerModal');
+          player.play().catch(() => {});
+        } else {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        }
+      }
+
+      function closePlayerModal() {
+        const player = $('localVideoPlayer');
+        player.pause();
+        player.removeAttribute('src');
+        player.load();
+        currentPlayingItemId = null;
+        closeModal('playerModal');
+      }
+
+      /* ==================== Edit Video Modal ==================== */
+      function updateEditThumbPreview(src) {
+        const img = $('editThumbPreview');
+        if (src && src.trim()) {
+          img.src = src.trim();
+          img.style.display = 'block';
+        } else {
+          img.removeAttribute('src');
+          img.style.display = 'none';
+        }
+      }
+
+      function openEditModal(id) {
+        const item = state.items.find((x) => x.id === id);
+        if (!item) return;
+        $('editId').value = item.id;
+        $('editTitle').value = item.title;
+        $('editUrl').value = item.url;
+        $('editPlatform').value = item.platform;
+        $('editChannel').value = item.channel || '';
+        $('editFolder').value = item.folderId || '';
+        $('editThumbnail').value = item.thumbnail || '';
+        updateEditThumbPreview(item.thumbnail || '');
+        $('editMemo').value = item.memo || '';
+        openModal('editModal');
+        setTimeout(() => $('editTitle').focus(), 50);
+      }
+
+      /* ==================== Event Listeners ==================== */
+      // Sidebar navigation clicks (event delegation)
+      $('sidebar').addEventListener('click', (e) => {
+        const navItem = e.target.closest('.nav-item[data-filter-type]');
+        if (!navItem) return;
+        setFilter(
+          navItem.dataset.filterType,
+          navItem.dataset.filterValue,
+          navItem.dataset.filterPlatform || null
+        );
+      });
+
+      let addMode = 'single'; // 'single' | 'batch'
+
+      function focusAddInput() {
+        const panel = $('quickAddSection');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (addMode === 'batch') $('batchUrlInput').focus();
+        else addUrlInput.focus();
+      }
+
+      function setAddMode(mode) {
+        addMode = mode;
+        $('modeSingleBtn').classList.toggle('active', mode === 'single');
+        $('modeBatchBtn').classList.toggle('active', mode === 'batch');
+        $('singleAddRow').style.display = mode === 'single' ? 'flex' : 'none';
+        $('batchAddRow').style.display = mode === 'batch' ? 'flex' : 'none';
+        focusAddInput();
+      }
+
+      $('modeSingleBtn').onclick = () => setAddMode('single');
+      $('modeBatchBtn').onclick = () => setAddMode('batch');
+      $('topbarAddBtn').onclick = focusAddInput;
+
+      $('toggleExtraOptionsBtn').onclick = () => {
+        const drawer = $('extraOptionsDrawer');
+        const isOpen = drawer.classList.toggle('open');
+        $('toggleExtraOptionsBtn').textContent = isOpen ? '▲ 세부 입력 닫기' : '⚙ 세부 입력 (제목·메모)';
+      };
+
+      function updateDetectPreview(val) {
+        const trimmed = (val || '').trim();
+        if (!trimmed) {
+          detectPreview.innerHTML = '💡 페이지 어디서든 <strong>Ctrl+V</strong>로 링크 붙여넣기 · <strong>N</strong>키로 바로 추가';
+          return;
+        }
+        const parsed = parseInput(trimmed);
+        const pMeta = PLATFORM_META[parsed.platform] || PLATFORM_META.other;
+        const thumbHtml = parsed.thumbnail ? `<img class="detect-thumb" src="${escapeHtml(parsed.thumbnail)}" alt="" />` : '';
+        const plText = parsed.isPlaylist ? ` · <strong style="color:var(--playlist)">📑 ${parsed.platform === 'patreon' ? '컬렉션(재생목록)' : '재생목록'}</strong>` : '';
+        const chText = parsed.channel ? ` · 채널: <strong>${escapeHtml(parsed.channel)}</strong>` : '';
+        detectPreview.innerHTML = `${thumbHtml}<span>✨ 자동 감지: <strong style="color:${pMeta.color}">${pMeta.label}</strong>${plText}${chText}</span>`;
+      }
+
+      // Live URL/path preview while typing in Quick Add
+      addUrlInput.addEventListener('input', () => updateDetectPreview(addUrlInput.value));
+
+      // Clipboard 1-click paste & add
+      $('pasteAddBtn').onclick = async () => {
+        try {
+          const text = (await navigator.clipboard.readText() || '').trim();
+          if (!text) {
+            showToast('클립보드가 비어 있습니다.');
+            return;
+          }
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (lines.length > 1) {
+            for (const line of lines) {
+              await addVideoItem({
+                url: line,
+                channel: addChannelInput.value,
+                platform: addPlatformSelect.value,
+                folderId: addFolderSelect.value
+              });
+            }
+            showToast(`클립보드에서 ${lines.length}개 영상을 바로 추가했습니다.`);
+          } else {
+            await addVideoItem({
+              url: lines[0],
+              title: addTitleInput.value,
+              channel: addChannelInput.value,
+              platform: addPlatformSelect.value,
+              folderId: addFolderSelect.value,
+              memo: addMemoInput.value
+            });
+            addTitleInput.value = '';
+            addMemoInput.value = '';
+            showToast('클립보드 링크가 바로 추가되었습니다.');
+          }
+        } catch (_) {
+          addUrlInput.focus();
+          showToast('클립보드 권한이 필요합니다. 입력창에서 Ctrl+V를 눌러주세요.');
+        }
+      };
+
+      $('batchPasteBtn').onclick = async () => {
+        try {
+          const text = (await navigator.clipboard.readText() || '').trim();
+          if (!text) return showToast('클립보드가 비어 있습니다.');
+          const ta = $('batchUrlInput');
+          ta.value = ta.value ? ta.value + '\n' + text : text;
+          ta.focus();
+        } catch (_) {
+          $('batchUrlInput').focus();
+          showToast('입력창에서 Ctrl+V로 붙여넣어 주세요.');
+        }
+      };
+
+      // Quick Add submit (supports single & batch mode)
+      $('quickAddForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (addMode === 'batch') {
+          const lines = $('batchUrlInput').value
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+          if (!lines.length) {
+            $('batchUrlInput').focus();
+            return;
+          }
+          for (const line of lines) {
+            await addVideoItem({
+              url: line,
+              channel: addChannelInput.value,
+              platform: addPlatformSelect.value,
+              folderId: addFolderSelect.value,
+              memo: addMemoInput.value
+            });
+          }
+          $('batchUrlInput').value = '';
+          addChannelInput.value = '';
+          addMemoInput.value = '';
+          addPlatformSelect.value = 'auto';
+          showToast(`${lines.length}개 영상이 한 번에 추가되었습니다.`);
+          $('batchUrlInput').focus();
+          return;
+        }
+
+        const url = addUrlInput.value.trim();
+        if (!url) {
+          addUrlInput.focus();
+          return;
+        }
+        await addVideoItem({
+          url,
+          title: addTitleInput.value,
+          channel: addChannelInput.value,
+          platform: addPlatformSelect.value,
+          folderId: addFolderSelect.value,
+          memo: addMemoInput.value
+        });
+        addUrlInput.value = '';
+        addTitleInput.value = '';
+        addChannelInput.value = '';
+        addMemoInput.value = '';
+        addPlatformSelect.value = 'auto';
+        detectPreview.innerHTML = '✅ 목록에 추가되었습니다!';
+        addUrlInput.focus();
+      });
+
+      // Global Ctrl+V anywhere on page (or image paste inside Edit Modal!)
+      window.addEventListener('paste', async (e) => {
+        // 1. If Edit Modal is open and clipboard has an image, set it as thumbnail immediately
+        if ($('editModal').classList.contains('open')) {
+          const items = [...(e.clipboardData?.items || [])];
+          const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+          if (imgItem) {
+            e.preventDefault();
+            const file = imgItem.getAsFile();
+            if (file) {
+              try {
+                const dataUrl = await resizeImageFileToDataUrl(file);
+                $('editThumbnail').value = dataUrl;
+                updateEditThumbPreview(dataUrl);
+                showToast('클립보드 이미지가 썸네일로 적용되었습니다.');
+              } catch (_) {
+                showToast('이미지 붙여넣기에 실패했습니다.');
+              }
+            }
+            return;
+          }
+        }
+
+        const tag = (document.activeElement?.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const text = (e.clipboardData?.getData('text') || '').trim();
+        if (!text) return;
+        e.preventDefault();
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length > 1) {
+          setAddMode('batch');
+          $('batchUrlInput').value = lines.join('\n');
+          showToast(`${lines.length}개 링크가 붙여넣어졌습니다. 추가 버튼을 눌러주세요.`);
+        } else {
+          setAddMode('single');
+          addUrlInput.value = lines[0];
+          updateDetectPreview(lines[0]);
+          addUrlInput.focus();
+          showToast('링크가 입력되었습니다. Enter를 누르면 바로 추가됩니다.');
+        }
+      });
+
+      // Local File Picker (supports multiple files)
+      $('pickLocalFilesBtn').onclick = () => $('localFilesInput').click();
+      $('localFilesInput').addEventListener('change', async (e) => {
+        const files = [...(e.target.files || [])];
+        if (!files.length) return;
+        for (const f of files) {
+          await addVideoItem({
+            url: f.webkitRelativePath || f.name,
+            platform: 'streamrecorderJS',
+            folderId: addFolderSelect.value
+          });
+        }
+        e.target.value = '';
+        showToast(`로컬 영상 ${files.length}개가 추가되었습니다.`);
+      });
+
+      // Global Drag & Drop of Local Video Files from Explorer
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (draggedItemId) return;
+        if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+          dragCounter++;
+          $('fileDropOverlay').classList.add('active');
+        }
+      });
+      window.addEventListener('dragover', (e) => {
+        if (draggedItemId) return;
+        if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('dragleave', () => {
+        if (draggedItemId) return;
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) $('fileDropOverlay').classList.remove('active');
+      });
+      window.addEventListener('drop', async (e) => {
+        if (draggedItemId) return;
+        dragCounter = 0;
+        $('fileDropOverlay').classList.remove('active');
+        const files = [...(e.dataTransfer?.files || [])];
+        if (!files.length) return;
+        e.preventDefault();
+
+        // If a single JSON backup file is dropped, offer import
+        if (files.length === 1 && files[0].name.endsWith('.json')) {
+          await importFromJsonFile(files[0]);
+          return;
+        }
+
+        let added = 0;
+        for (const f of files) {
+          await addVideoItem({
+            url: f.name,
+            platform: 'streamrecorderJS',
+            folderId: addFolderSelect.value
+          });
+          added++;
+        }
+        if (added > 0) showToast(`드롭한 영상 ${added}개가 추가되었습니다.`);
+      });
+
+      $('editThumbnail').addEventListener('input', () => updateEditThumbPreview($('editThumbnail').value));
+      $('pickEditThumbBtn').onclick = () => $('editThumbFileInput').click();
+      $('editThumbFileInput').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const dataUrl = await resizeImageFileToDataUrl(f);
+          $('editThumbnail').value = dataUrl;
+          updateEditThumbPreview(dataUrl);
+          showToast('썸네일 이미지가 적용되었습니다.');
+        } catch (_) {
+          showToast('이미지를 불러오지 못했습니다.');
+        }
+        e.target.value = '';
+      });
+
+      // Edit Video Submit
+      $('editVideoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = $('editId').value;
+        const item = state.items.find((x) => x.id === id);
+        if (!item) return;
+
+        const newUrl = $('editUrl').value.trim();
+        const parsed = parseInput(newUrl);
+        item.title = $('editTitle').value.trim() || parsed.title || newUrl;
+        item.url = parsed.url;
+        item.platform = $('editPlatform').value;
+        item.channel = $('editChannel').value.trim();
+        item.folderId = $('editFolder').value;
+        item.memo = $('editMemo').value.trim();
+        item.isLocal = parsed.isLocal;
+        item.isPlaylist = !!parsed.isPlaylist;
+
+        const editedThumb = $('editThumbnail').value.trim();
+        item.thumbnail = editedThumb || (item.platform === 'youtube' ? parsed.thumbnail : '');
+
+        await saveState();
+        closeModal('editModal');
+        renderAll();
+        showToast('수정 사항이 저장되었습니다.');
+      });
+
+      // Refetch metadata (YouTube / Patreon playlists, collections, videos) inside Edit Modal
+      $('refetchMetaBtn').onclick = async () => {
+        const url = $('editUrl').value.trim();
+        const parsed = parseInput(url);
+        $('editPlatform').value = parsed.platform;
+        if (parsed.channel && !$('editChannel').value.trim()) {
+          $('editChannel').value = parsed.channel;
+        }
+        if (!parsed.isLocal && /^https?:\/\//i.test(parsed.url)) {
+          showToast('링크 이름과 썸네일을 불러오는 중...');
+          const meta = await fetchLinkMetadata(parsed.url, parsed.platform);
+          if (meta) {
+            if (meta.title) $('editTitle').value = meta.title;
+            if (meta.channel) $('editChannel').value = meta.channel;
+            if (meta.thumbnail) {
+              $('editThumbnail').value = meta.thumbnail;
+              updateEditThumbPreview(meta.thumbnail);
+            }
+            showToast('이름과 썸네일을 불러왔습니다.');
+          } else {
+            if (parsed.title) $('editTitle').value = parsed.title;
+            showToast('비공개/로그인 전용 링크일 수 있어 자동 수집이 제한되었습니다. 직접 입력해 주세요.');
+          }
+        } else {
+          if (parsed.title) $('editTitle').value = parsed.title;
+          if (parsed.channel) $('editChannel').value = parsed.channel;
+          showToast('경로에서 정보를 자동 추출했습니다.');
+        }
+      };
+
+      // Folder & Streamer Tab buttons
+      $('addFolderBtn').onclick = () => openFolderModal(null);
+      $('addStreamerTabBtn').onclick = addCustomStreamer;
+      $('folderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = $('folderEditId').value;
+        const name = $('folderNameInput').value.trim();
+        if (!name) return;
+        if (editId) {
+          const f = state.folders.find((x) => x.id === editId);
+          if (f) {
+            f.name = name;
+            f.color = selectedFolderColor;
+          }
+        } else {
+          state.folders.push({ id: uid(), name, color: selectedFolderColor });
+        }
+        await saveState();
+        closeModal('folderModal');
+        renderAll();
+      });
+
+      // Local Player Modal buttons
+      $('closePlayerBtn').onclick = closePlayerModal;
+      $('playerCopyPathBtn').onclick = async () => {
+        const txt = $('playerPathText').textContent;
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast('파일 경로가 복사되었습니다.');
+        } catch (_) {}
+      };
+      $('playerDoneDeleteBtn').onclick = async () => {
+        const id = currentPlayingItemId;
+        closePlayerModal();
+        if (id) await deleteVideoItem(id);
+      };
+
+      // Close modals on backdrop click or close button
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.onclick = () => closeModal(btn.dataset.closeModal);
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+        bd.addEventListener('click', (e) => {
+          if (e.target === bd) {
+            if (bd.id === 'playerModal') closePlayerModal();
+            else closeModal(bd.id);
+          }
+        });
+      });
+
+      // Search & Sort & View & Theme
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        searchClearBtn.classList.toggle('visible', searchQuery.length > 0);
+        renderVideoList();
+      });
+      searchClearBtn.onclick = () => {
+        searchInput.value = '';
+        searchQuery = '';
+        searchClearBtn.classList.remove('visible');
+        renderVideoList();
+        searchInput.focus();
+      };
+
+      sortSelect.addEventListener('change', async () => {
+        state.settings.sort = sortSelect.value;
+        await saveState();
+        renderVideoList();
+      });
+
+      viewToggleBtn.onclick = async () => {
+        state.settings.view = state.settings.view === 'grid' ? 'list' : 'grid';
+        applySettings();
+        await saveState();
+      };
+
+      themeToggleBtn.onclick = async () => {
+        state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+        applySettings();
+        await saveState();
+      };
+
+      // Local JSON Auto-Sync
+      fileSyncBtn.onclick = connectLocalJsonFile;
+
+      // Manual Export / Import
+      $('exportBtn').onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `볼_영상_목록_백업_${formatDate(Date.now())}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('JSON 백업 파일이 다운로드되었습니다.');
+      };
+
+      $('importBtn').onclick = () => $('importFileInput').click();
+      $('importFileInput').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (f) await importFromJsonFile(f);
+        e.target.value = '';
+      });
+
+      async function importFromJsonFile(file) {
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!Array.isArray(parsed.items)) throw new Error('invalid');
+          if (state.items.length > 0 && !confirm(`기존 목록(${state.items.length}개)을 백업 파일(${parsed.items.length}개)로 덮어쓸까요?`)) {
+            return;
+          }
+          state.items = parsed.items;
+          state.folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+          state.streamers = Array.isArray(parsed.streamers) ? parsed.streamers : [];
+          if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
+          applySettings();
+          await saveState();
+          renderAll();
+          showToast(`${state.items.length}개 영상을 복원했습니다.`);
+        } catch (_) {
+          showToast('올바른 백업 JSON 파일이 아닙니다.');
+        }
+      }
+
+      // Mobile sidebar toggle
+      $('openSidebarBtn').onclick = () => $('sidebar').classList.add('open');
+      $('closeSidebarBtn').onclick = () => $('sidebar').classList.remove('open');
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal('editModal');
+          closeModal('folderModal');
+          closePlayerModal();
+          $('sidebar').classList.remove('open');
+        }
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          searchInput.focus();
+        }
+        if ((e.key === 'n' || e.key === 'N') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          focusAddInput();
+        }
+      });
+
+      async function backfillMissingMetadata() {
+        const candidates = state.items.filter((it) =>
+          it.platform === 'youtube' &&
+          /^https?:\/\//i.test(it.url) &&
+          (!it.thumbnail || /^YouTube (영상|재생목록)/i.test(it.title || ''))
+        );
+        if (!candidates.length) return;
+        let updatedAny = false;
+        for (const it of candidates) {
+          const meta = await fetchLinkMetadata(it.url, it.platform);
+          if (!meta) continue;
+          if (/^YouTube (영상|재생목록)/i.test(it.title || '') && meta.title) {
+            it.title = meta.title;
+            updatedAny = true;
+          }
+          if (!it.channel && meta.channel) {
+            it.channel = meta.channel;
+            updatedAny = true;
+          }
+          if (!it.thumbnail && meta.thumbnail) {
+            it.thumbnail = meta.thumbnail;
+            updatedAny = true;
+          }
+        }
+        if (updatedAny) {
+          await saveState();
+          renderAll();
+        }
+      }
+
+      /* ==================== Init ==================== */
+      loadState().then(() => {
+        renderAll();
+        backfillMissingMetadata();
+      });
+    })();
+  </script>
+</body>
+</html>

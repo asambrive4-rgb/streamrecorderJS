@@ -4,8 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>트위치 통합 레코더 &amp; VOD 복구</title>
+  <script>
+    (function () {
+      var valid = { live: 1, vod: 1, patreon: 1, library: 1, watchlist: 1, settings: 1 };
+      var h = (location.hash || "").replace(/^#/, "").trim();
+      try { h = decodeURIComponent(h); } catch (e) {}
+      if (h.indexOf("tab-") === 0) h = h.slice(4);
+      document.documentElement.setAttribute("data-init-tab", valid[h] ? h : "live");
+      try {
+        var mode = localStorage.getItem("srjs_theme_mode");
+        var resolved = localStorage.getItem("srjs_theme");
+        if (mode === "System") {
+          resolved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        if (resolved === "light" || resolved === "dark") {
+          document.documentElement.setAttribute("data-theme", resolved);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/shared/watchlist.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -32,9 +52,16 @@
             <span>VOD 복구</span>
             <span id="badgeTabVod" class="tab-badge blue hidden">0</span>
           </button>
+          <button class="nav-tab" data-tab="patreon" role="tab" aria-selected="false" type="button">
+            <span>Patreon</span>
+            <span id="badgeTabPatreon" class="tab-badge amber hidden">0</span>
+          </button>
           <button class="nav-tab" data-tab="library" role="tab" aria-selected="false" type="button">
             <span>보관함 · MP4</span>
             <span id="badgeTabLib" class="tab-badge green hidden"></span>
+          </button>
+          <button class="nav-tab" data-tab="watchlist" role="tab" aria-selected="false" type="button">
+            <span>볼 영상</span>
           </button>
           <button class="nav-tab" data-tab="settings" role="tab" aria-selected="false" type="button">
             <span>설정</span>
@@ -53,7 +80,7 @@
               <div class="pop-section">
                 <div class="pop-head">
                   <strong>트위치 통합 레코더</strong>
-                  <span id="popRecStatus" class="status-pill green">8765 고정</span>
+                  <span id="popRecStatus" class="status-pill green">실행 중</span>
                 </div>
                 <div class="pop-url-row">
                   <div style="display:flex;align-items:center;min-width:0;flex:1;">
@@ -88,10 +115,20 @@
 
               <div class="pop-foot">
                 <span class="muted-text">트레이 아이콘에서도 제어</span>
-                <button id="btnPopShutdown" class="btn btn-danger-outline btn-xs" type="button">서버 안전 종료</button>
+                <div class="btn-row">
+                  <button id="btnPopRestart" class="btn btn-secondary btn-xs" type="button">서버 재시작</button>
+                  <button id="btnPopShutdown" class="btn btn-danger-outline btn-xs" type="button">서버 안전 종료</button>
+                </div>
               </div>
             </div>
           </div>
+
+          <button id="btnTopbarRefresh" class="icon-pill icon-pill-refresh" type="button" title="화면 새로고침" aria-label="화면 새로고침">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+          </button>
 
           <button id="btnThemeToggle" class="icon-pill" type="button" title="다크 / 라이트 테마 전환">
             <span id="themeToggleLabel">다크</span>
@@ -233,11 +270,6 @@
                 placeholder="https://sullygnome.com/channel/ID/stream/번호&#10;(줄바꿈으로 여러 개 붙여넣기 가능)"
               ></textarea>
               <div class="vod-left-actions">
-                <label class="switch-inline" title="켜면 붙여넣기 후 복구 가능한 방송을 즉시 다운로드 대기열에 자동 등록합니다">
-                  <input id="chkVodAutoEnqueue" type="checkbox" checked />
-                  <span class="switch-track"></span>
-                  <span class="switch-label">붙여넣기 즉시 자동 다운로드</span>
-                </label>
                 <button id="btnVodAnalyze" class="btn btn-primary btn-sm" style="width:100%;" type="button">상태 판별 · 다운로드 시작</button>
               </div>
             </div>
@@ -272,6 +304,80 @@
       </section>
 
       <!-- ================================================================ -->
+      <!-- TAB 2.5: Patreon 다운로더 (960px 절반 화면 2열 레이아웃)         -->
+      <!-- ================================================================ -->
+      <section id="tab-patreon" class="tab-panel" role="tabpanel">
+        <div id="patreonDiskWarnBanner" class="banner banner-warn hidden" style="margin:0 0 10px 0;"></div>
+
+        <div class="vod-grid">
+          <!-- Left Column (292px): Auth Status + URL Paste + Options -->
+          <aside class="vod-left-col">
+            <div class="card compact-card">
+              <div class="card-head compact">
+                <h2 class="card-title">Patreon 인증</h2>
+                <span id="patreonAuthBadge" class="status-pill gray">인증 필요</span>
+              </div>
+              <div id="patreonAuthMeta" class="patreon-auth-meta">
+                Patreon 계정에 로그인하면 구독 중인 크리에이터의 영상을 바로 내려받을 수 있습니다.
+              </div>
+              <div class="patreon-auth-actions">
+                <button id="btnPatreonLogin" class="btn btn-primary btn-sm" style="flex:1;" type="button">Patreon 로그인</button>
+                <button id="btnPatreonVerify" class="btn btn-secondary btn-xs" type="button" title="현재 세션 유효성 확인">확인</button>
+              </div>
+            </div>
+
+            <div class="card compact-card">
+              <div class="card-head compact">
+                <h2 class="card-title">URL 입력</h2>
+                <div class="btn-row">
+                  <div id="patreonDiskPill" class="disk-pill">여유 공간</div>
+                  <button id="btnPatreonClearInput" class="btn btn-ghost btn-xs" type="button">비우기</button>
+                </div>
+              </div>
+              <textarea
+                id="patreonLinksInput"
+                class="textarea mono vod-textarea"
+                rows="4"
+                placeholder="https://www.patreon.com/posts/...&#10;https://www.patreon.com/크리에이터ID&#10;(줄바꿈으로 여러 개 붙여넣기 가능 · 영상만 저장)"
+              ></textarea>
+              <div class="vod-left-actions">
+                <button id="btnPatreonEnqueue" class="btn btn-primary btn-sm" style="width:100%;" type="button">대기열 추가 · 다운로드 시작</button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Column: Download Queue + Recent Creators -->
+          <div class="vod-right-col">
+            <div class="card compact-card">
+              <div class="card-head compact">
+                <div class="pane-head-left">
+                  <h2 class="card-title">Patreon 다운로드 대기열</h2>
+                  <span id="patreonQueueCount" class="count-tag">0</span>
+                  <span id="patreonQueueSub" class="muted-text" style="margin-left:3px;"></span>
+                </div>
+                <div class="btn-row">
+                  <button id="btnPatreonClearFinished" class="btn btn-ghost btn-xs" type="button">완료 정리</button>
+                  <button id="btnPatreonOpenDir" class="btn btn-ghost btn-xs" type="button">저장 폴더</button>
+                </div>
+              </div>
+              <div id="patreonQueueList" class="vod-queue-list"></div>
+            </div>
+
+            <div class="card compact-card">
+              <div class="card-head compact">
+                <div class="pane-head-left">
+                  <h2 class="card-title">크리에이터별 최근 다운로드</h2>
+                  <span id="patreonCreatorCount" class="count-tag">0</span>
+                </div>
+                <span class="muted-text">recordings/ 하위 자동 정리</span>
+              </div>
+              <div id="patreonCreatorsList" class="patreon-creators-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
       <!-- TAB 3: 보관함 · MP4 변환 (960px 가로 스크롤 없는 콤팩트 테이블)  -->
       <!-- ================================================================ -->
       <section id="tab-library" class="tab-panel" role="tabpanel">
@@ -295,9 +401,9 @@
           </div>
         </div>
 
-        <div class="card compact-card">
-          <div class="card-head compact">
-            <div>
+        <div class="card lib-card">
+          <div class="lib-head">
+            <div class="lib-head-title">
               <h2 class="card-title">보관함 · MP4 변환</h2>
               <span id="librarySummarySub" class="muted-text"></span>
             </div>
@@ -305,20 +411,20 @@
               <button id="btnConvertSelected" class="btn btn-secondary btn-xs" type="button" disabled>선택 변환 (0)</button>
               <button id="btnConvertAll" class="btn btn-primary btn-xs" type="button">미변환 전체 변환</button>
               <button id="btnLibOpenFolder" class="btn btn-ghost btn-xs" type="button">폴더</button>
-              <button id="btnLibRefresh" class="btn btn-ghost btn-xs" type="button">↻</button>
+              <button id="btnLibRefresh" class="btn btn-ghost btn-xs" type="button" title="새로고침">↻</button>
             </div>
           </div>
 
-          <div class="library-toolbar">
-            <div id="libStreamerChips" class="chip-row"></div>
-            <div class="lib-filter-right">
+          <div class="lib-filter-box">
+            <div class="lib-filter-row">
               <div class="seg-control" id="libTypeFilter">
                 <button class="seg-btn active" data-filter="all" type="button">전체</button>
                 <button class="seg-btn" data-filter="pending_ts" type="button">미변환 TS</button>
                 <button class="seg-btn" data-filter="mp4" type="button">MP4</button>
               </div>
-              <input id="libSearchInput" type="search" class="input input-xs" placeholder="파일명 검색" style="width:155px" />
+              <input id="libSearchInput" type="search" class="input input-sm-full lib-search-input" placeholder="파일명, 스트리머 검색" />
             </div>
+            <div id="libStreamerChips" class="chip-row lib-chips"></div>
           </div>
 
           <div class="file-table-wrap">
@@ -327,8 +433,7 @@
                 <tr>
                   <th class="col-chk"><input id="chkSelectAllFiles" type="checkbox" title="미변환 TS 전체 선택" /></th>
                   <th class="col-badge">구분</th>
-                  <th>파일명</th>
-                  <th class="col-date">날짜</th>
+                  <th class="col-name">파일명</th>
                   <th class="col-size">용량</th>
                   <th class="col-actions">작업</th>
                 </tr>
@@ -343,173 +448,292 @@
       </section>
 
       <!-- ================================================================ -->
-      <!-- TAB 4: 설정 & 서버 관리                                          -->
+      <!-- TAB 3.5: 볼 영상 목록 (Watchlist — Shared Component Mount)       -->
+      <!-- ================================================================ -->
+      <section id="tab-watchlist" class="tab-panel" role="tabpanel">
+        <div id="watchlistMount"></div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- TAB 4: 설정 & 서버 관리 (Clean Single-Column Toss Settings)      -->
       <!-- ================================================================ -->
       <section id="tab-settings" class="tab-panel" role="tabpanel">
-        <div class="settings-grid">
-          <!-- Storage & Live Recording -->
-          <div class="card compact-card">
-            <h2 class="card-title">저장 경로 · 라이브 녹화</h2>
-
-            <div class="form-group">
-              <label class="form-label" for="setOutputDir">기본 저장 루트 폴더</label>
-              <div class="input-action-row">
-                <input id="setOutputDir" type="text" class="input input-sm-full mono" />
-                <button id="btnBrowseDir" class="btn btn-secondary btn-xs" type="button">찾아보기</button>
-                <button id="btnSettingsOpenDir" class="btn btn-ghost btn-xs" type="button">열기</button>
-              </div>
+        <div class="settings-shell">
+          <div class="settings-top-bar">
+            <div>
+              <h2 class="settings-page-title">설정</h2>
+              <p class="muted-text" style="margin:2px 0 0;">저장 경로, 녹화, 변환, Patreon 및 서버 환경을 관리합니다.</p>
             </div>
+            <button id="btnSaveSettings" class="btn btn-primary btn-sm" type="button">변경사항 저장</button>
+          </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">스트리머별 하위 폴더 자동 정리</div>
-                <div class="setting-desc">recordings/{스트리머ID}/ 경로에 자동 저장</div>
-              </div>
-              <label class="switch-inline">
-                <input id="setUseSubfolder" type="checkbox" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
+          <div class="settings-stack">
+            <!-- Storage & Live Recording -->
+            <div class="card settings-section-card">
+              <h3 class="settings-section-title">저장 경로 · 라이브 녹화</h3>
 
-            <div class="form-row-2">
               <div class="form-group">
-                <label class="form-label" for="setQuality">녹화 화질</label>
-                <input id="setQuality" type="text" class="input input-sm-full" list="qualityPresets" placeholder="best" />
-                <datalist id="qualityPresets">
-                  <option value="best"></option>
-                  <option value="1080p60,1080p,best"></option>
-                  <option value="720p60,720p,best"></option>
-                  <option value="audio_only"></option>
-                </datalist>
+                <label class="form-label" for="setOutputDir">기본 저장 루트 폴더</label>
+                <div class="input-action-row">
+                  <input id="setOutputDir" type="text" class="input input-sm-full mono" />
+                  <button id="btnBrowseDir" class="btn btn-secondary btn-xs" type="button">찾아보기</button>
+                  <button id="btnSettingsOpenDir" class="btn btn-ghost btn-xs" type="button">열기</button>
+                </div>
               </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">스트리머별 하위 폴더 자동 정리</div>
+                  <div class="setting-desc">recordings/{스트리머ID}/ 경로에 자동 저장</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setUseSubfolder" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="setQuality">녹화 화질</label>
+                  <input id="setQuality" type="text" class="input input-sm-full" list="qualityPresets" placeholder="best" />
+                  <datalist id="qualityPresets">
+                    <option value="best"></option>
+                    <option value="1080p60,1080p,best"></option>
+                    <option value="720p60,720p,best"></option>
+                    <option value="audio_only"></option>
+                  </datalist>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setSegDuration">분할 시간 (HH:MM:SS)</label>
+                  <input id="setSegDuration" type="text" class="input input-sm-full mono" list="segPresets" placeholder="01:00:00" />
+                  <datalist id="segPresets">
+                    <option value="00:30:00"></option>
+                    <option value="01:00:00"></option>
+                    <option value="02:00:00"></option>
+                  </datalist>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">광고차단 프록시 적용</div>
+                  <div class="setting-desc">라이브 스트림 수신 시 광고차단 프록시 사용</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setUseProxy" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
               <div class="form-group">
-                <label class="form-label" for="setSegDuration">분할 시간 (HH:MM:SS)</label>
-                <input id="setSegDuration" type="text" class="input input-sm-full mono" list="segPresets" placeholder="01:00:00" />
-                <datalist id="segPresets">
-                  <option value="00:30:00"></option>
-                  <option value="01:00:00"></option>
-                  <option value="02:00:00"></option>
-                </datalist>
+                <label class="form-label" for="setProxyUrls">프록시 서버 URL (쉼표 구분)</label>
+                <input id="setProxyUrls" type="text" class="input input-sm-full mono" />
               </div>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">광고차단 프록시 적용</div>
-                <div class="setting-desc">라이브 스트림 수신 시 광고차단 프록시 사용</div>
+            <!-- MP4 Conversion, VOD, Theme -->
+            <div class="card settings-section-card">
+              <h3 class="settings-section-title">MP4 변환 · VOD 복구 · 테마</h3>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">녹화 완료 시 자동 MP4 변환</div>
+                  <div class="setting-desc">화질 손실 0% (+faststart) 백그라운드 리먹싱</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setAutoConvert" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
               </div>
-              <label class="switch-inline">
-                <input id="setUseProxy" type="checkbox" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
 
-            <div class="form-group">
-              <label class="form-label" for="setProxyUrls">프록시 서버 URL (쉼표 구분)</label>
-              <input id="setProxyUrls" type="text" class="input input-sm-full mono" />
-            </div>
-          </div>
-
-          <!-- MP4 Conversion, VOD, Theme -->
-          <div class="card compact-card">
-            <h2 class="card-title">MP4 변환 · VOD 복구 · 테마</h2>
-
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">녹화 완료 시 자동 MP4 변환</div>
-                <div class="setting-desc">화질 손실 0% (+faststart) 백그라운드 리먹싱</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">MP4 변환 후 원본 .ts 삭제</div>
+                  <div class="setting-desc">변환 완료 시 원본 .ts 파일 자동 정리</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setDeleteOriginal" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
               </div>
-              <label class="switch-inline">
-                <input id="setAutoConvert" type="checkbox" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">MP4 변환 후 원본 .ts 삭제</div>
-                <div class="setting-desc">변환 완료 시 원본 .ts 파일 자동 정리</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">VOD 동시 다운로드 수</div>
+                  <div class="setting-desc">대용량(20GB+) 안정성을 위해 1개 권장</div>
+                </div>
+                <select id="setVodConcurrent" class="select select-sm">
+                  <option value="1">1개 (순차 · 권장)</option>
+                  <option value="2">2개 (동시)</option>
+                </select>
               </div>
-              <label class="switch-inline">
-                <input id="setDeleteOriginal" type="checkbox" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">VOD 동시 다운로드 수</div>
-                <div class="setting-desc">대용량(20GB+) 안정성을 위해 1개 권장</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">음소거 방송 자동 해제 기본값</div>
+                  <div class="setting-desc">차단(403) 구간은 음소거 원본 자동 폴백</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setVodAutoUnmute" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
               </div>
-              <select id="setVodConcurrent" class="select select-sm">
-                <option value="1">1개 (순차 · 권장)</option>
-                <option value="2">2개 (동시)</option>
-              </select>
-            </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">음소거 방송 자동 해제 기본값</div>
-                <div class="setting-desc">차단(403) 구간은 음소거 원본 자동 폴백</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">VOD 붙여넣기 즉시 자동 다운로드</div>
+                  <div class="setting-desc">SullyGnome 방송 링크를 붙여넣으면 복구 가능한 방송을 즉시 다운로드 대기열에 등록</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setVodAutoEnqueue" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
               </div>
-              <label class="switch-inline">
-                <input id="setVodAutoUnmute" type="checkbox" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">화면 테마</div>
-                <div class="setting-desc">Toss 다크 / 라이트 / 시스템</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">화면 테마</div>
+                  <div class="setting-desc">다크 / 라이트 / 시스템 설정</div>
+                </div>
+                <select id="setThemeMode" class="select select-sm">
+                  <option value="Dark">다크 모드</option>
+                  <option value="Light">라이트 모드</option>
+                  <option value="System">시스템 설정</option>
+                </select>
               </div>
-              <select id="setThemeMode" class="select select-sm">
-                <option value="Dark">다크 모드</option>
-                <option value="Light">라이트 모드</option>
-                <option value="System">시스템 설정</option>
-              </select>
             </div>
 
-            <div class="settings-save-bar">
-              <button id="btnSaveSettings" class="btn btn-primary btn-sm" type="button">설정 저장</button>
-            </div>
-          </div>
-
-          <!-- Server Status & Address Management Card -->
-          <div class="card compact-card">
-            <div class="card-head compact">
-              <h2 class="card-title">서버 상태 · 접속 주소 관리</h2>
-              <span id="setMediaBadge" class="status-pill gray">중지됨</span>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">서버 영상 보관함 (스트리밍 서버)</div>
-                <div class="setting-desc">PC·태블릿 브라우저에서 녹화 영상을 스트리밍 시청</div>
+            <!-- Server Status & Address Management Card -->
+            <div class="card settings-section-card">
+              <div class="card-head compact">
+                <h3 class="settings-section-title" style="margin:0;">서버 영상 보관함 · 접속 주소</h3>
+                <span id="setMediaBadge" class="status-pill gray">중지됨</span>
               </div>
-              <button id="btnSetMediaToggle" class="btn btn-primary btn-xs" type="button">서버 켜기</button>
-            </div>
 
-            <div class="setting-row">
-              <div>
-                <div class="setting-name">앱 실행 시 영상 서버 자동 시작</div>
-                <div class="setting-desc">통합 레코더 실행 시 스트리밍 서버도 함께 실행</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">서버 영상 보관함 (스트리밍 서버)</div>
+                  <div class="setting-desc">PC·태블릿 브라우저에서 녹화 영상을 스트리밍 시청</div>
+                </div>
+                <button id="btnSetMediaToggle" class="btn btn-primary btn-xs" type="button">서버 켜기</button>
               </div>
-              <label class="switch-inline">
-                <input id="setMediaAutostart" type="checkbox" />
-                <span class="switch-track"></span>
-              </label>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">앱 실행 시 영상 서버 자동 시작</div>
+                  <div class="setting-desc">통합 레코더 실행 시 스트리밍 서버도 함께 실행</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setMediaAutostart" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">볼 영상 붙여넣기 즉시 추가</div>
+                  <div class="setting-desc">통합 레코더 · 서버 영상 보관함의 볼 영상 탭에서 링크를 붙여넣으면 즉시 목록에 추가</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setWatchlistAutoAdd" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div id="setServerAddressList" class="diag-list"></div>
             </div>
 
-            <div id="setServerAddressList" class="diag-list"></div>
-          </div>
+            <!-- Patreon Settings Card -->
+            <div class="card settings-section-card">
+              <div class="card-head compact">
+                <h3 class="settings-section-title" style="margin:0;">Patreon 다운로더</h3>
+                <span id="setPatreonAuthBadge" class="status-pill gray">인증 필요</span>
+              </div>
 
-          <!-- System Diagnostics -->
-          <div class="card compact-card">
-            <h2 class="card-title">시스템 상태 · 종료</h2>
-            <div id="systemDiagList" class="diag-list"></div>
-            <div class="system-actions">
-              <button id="btnSafeShutdown" class="btn btn-danger-outline btn-xs" type="button">통합 서버 안전 종료</button>
+              <div class="form-group">
+                <label class="form-label" for="setPatreonOutputDir">Patreon 저장 기본 경로 (비워두면 기본 recordings 폴더 공유)</label>
+                <div class="input-action-row">
+                  <input id="setPatreonOutputDir" type="text" class="input input-sm-full mono" placeholder="비워두면 기본 저장 루트(recordings)와 동일" />
+                  <button id="btnBrowsePatreonDir" class="btn btn-secondary btn-xs" type="button">찾아보기</button>
+                  <button id="btnResetPatreonDir" class="btn btn-ghost btn-xs" type="button">기본값</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Patreon 붙여넣기 즉시 다운로드</div>
+                  <div class="setting-desc">Patreon 링크를 붙여넣는 즉시 다운로드 대기열에 자동 등록</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setPatreonAutoEnqueue" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">중복 영상 자동 건너뛰기 기본값</div>
+                  <div class="setting-desc">이미 내려받은 Patreon 게시물/영상은 다시 받지 않음</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setPatreonSkipDup" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">외부 임베드 영상 포함 기본값</div>
+                  <div class="setting-desc">Patreon 게시물 안의 Vimeo · YouTube 등 임베드 영상 포함</div>
+                </div>
+                <label class="switch-inline">
+                  <input id="setPatreonEmbeds" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">병렬 조각 다운로드 수</div>
+                  <div class="setting-desc">HLS/DASH 영상 조각을 동시에 여러 개 받아 속도 향상</div>
+                </div>
+                <select id="setPatreonConcurrentFrags" class="select select-sm">
+                  <option value="4">4개 (안정)</option>
+                  <option value="8">8개 (권장)</option>
+                  <option value="12">12개 (고속)</option>
+                  <option value="16">16개 (최대)</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Patreon 계정 인증</div>
+                  <div id="setPatreonAuthDesc" class="setting-desc">원클릭 버튼으로 브라우저 로그인 후 자동 연동</div>
+                </div>
+                <div class="btn-row">
+                  <button id="btnSetPatreonLogin" class="btn btn-primary btn-xs" type="button">Patreon 로그인</button>
+                  <button id="btnSetPatreonVerify" class="btn btn-secondary btn-xs" type="button">상태 확인</button>
+                  <button id="btnSetPatreonLogout" class="btn btn-ghost btn-xs" type="button">로그아웃</button>
+                </div>
+              </div>
+
+              <details class="patreon-manual-details">
+                <summary class="muted-text" style="cursor:pointer;">고급: 수동 쿠키(session_id / cookies.txt) 직접 입력</summary>
+                <div class="patreon-manual-box">
+                  <textarea id="setPatreonCookieInput" class="textarea mono" rows="2" placeholder="브라우저에서 복사한 session_id 값 또는 Netscape cookies.txt 내용"></textarea>
+                  <button id="btnSetPatreonSaveCookie" class="btn btn-secondary btn-xs" type="button">쿠키 저장 · 인증 확인</button>
+                </div>
+              </details>
+            </div>
+
+            <!-- System Diagnostics & Control -->
+            <div class="card settings-section-card">
+              <h3 class="settings-section-title">시스템 진단 · 서버 제어</h3>
+              <div id="systemDiagList" class="diag-list"></div>
+              <div class="system-actions btn-row">
+                <button id="btnSafeRestart" class="btn btn-secondary btn-xs" type="button">통합 서버 재시작</button>
+                <button id="btnSafeShutdown" class="btn btn-danger-outline btn-xs" type="button">통합 서버 안전 종료</button>
+              </div>
             </div>
           </div>
         </div>
@@ -549,6 +773,6 @@
 
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

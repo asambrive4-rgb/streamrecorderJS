@@ -20,7 +20,7 @@
       "name": "RoldyReacts",
       "color": "#7B61FF",
       "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/c04a5007-7efc-43f0-922e-bfb667137815-profile_image-150x150.png",
-      "last_broadcast_at": "2026-11-26T02:53:52.622777Z"
+      "last_broadcast_at": "2026-11-29T06:38:28.024437Z"
     }
   ],
   "quality": "best",
@@ -34,6 +34,13 @@
   "converter_delete_original": false,
   "vod_max_concurrent": 1,
   "vod_auto_unmute": true,
+  "vod_auto_enqueue": true,
+  "patreon_output_dir": "",
+  "patreon_include_embeds": true,
+  "patreon_skip_duplicates": true,
+  "patreon_auto_enqueue": true,
+  "patreon_concurrent_fragments": 8,
+  "watchlist_auto_add_on_paste": true,
   "media_server_autostart": true,
   "theme_mode": "Dark",
   "schedule_enabled": false,

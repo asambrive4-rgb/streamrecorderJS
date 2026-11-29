@@ -4,6 +4,15 @@ logs/
 .avatar_cache/
 .media_cache/
 media_progress.json
+media_muted_ranges.json
+vod_queue_state.json
+patreon_queue_state.json
+watchlist_state.json
+.watchlist_thumbs/
+.patreon_cookies.txt
+.patreon_auth_meta.json
+.patreon_archive.txt
+.patreon_browser_profile/
 .stop_signal
 
 # Python cache

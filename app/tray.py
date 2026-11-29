@@ -18,7 +18,6 @@ from .config import AVATAR_CACHE_DIR, open_in_windows_explorer
 # Win32 Constants
 WM_DESTROY = 0x0002
 WM_CLOSE = 0x0010
-WM_COMMAND = 0x0111
 WM_USER = 0x0400
 WM_TRAYICON = WM_USER + 20
 WM_LBUTTONUP = 0x0202
@@ -54,6 +53,82 @@ MENU_ID_EXIT = 1003
 
 LRESULT = ctypes.c_ssize_t
 WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+
+_WIN32_API_LOCK = threading.Lock()
+_WIN32_API_CONFIGURED = False
+
+
+def _configure_win32_api() -> tuple[Any, Any, Any]:
+    """Declare explicit 64-bit-safe argtypes/restype for all Win32 ctypes calls."""
+    global _WIN32_API_CONFIGURED
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    shell32 = ctypes.windll.shell32
+
+    with _WIN32_API_LOCK:
+        if not _WIN32_API_CONFIGURED:
+            kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+            kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+
+            user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            user32.DefWindowProcW.restype = LRESULT
+            user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
+            user32.RegisterClassW.restype = wintypes.ATOM
+            user32.CreateWindowExW.argtypes = [
+                wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
+            ]
+            user32.CreateWindowExW.restype = wintypes.HWND
+            user32.DestroyWindow.argtypes = [wintypes.HWND]
+            user32.DestroyWindow.restype = wintypes.BOOL
+
+            user32.LoadImageW.argtypes = [
+                wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT,
+                ctypes.c_int, ctypes.c_int, wintypes.UINT,
+            ]
+            user32.LoadImageW.restype = wintypes.HANDLE
+            user32.DestroyIcon.argtypes = [wintypes.HICON]
+            user32.DestroyIcon.restype = wintypes.BOOL
+
+            user32.CreatePopupMenu.argtypes = []
+            user32.CreatePopupMenu.restype = wintypes.HMENU
+            user32.AppendMenuW.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
+            user32.AppendMenuW.restype = wintypes.BOOL
+            user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+            user32.GetCursorPos.restype = wintypes.BOOL
+            user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+            user32.SetForegroundWindow.restype = wintypes.BOOL
+            user32.TrackPopupMenu.argtypes = [
+                wintypes.HMENU, wintypes.UINT, ctypes.c_int, ctypes.c_int,
+                ctypes.c_int, wintypes.HWND, wintypes.LPVOID,
+            ]
+            user32.TrackPopupMenu.restype = wintypes.BOOL
+            user32.DestroyMenu.argtypes = [wintypes.HMENU]
+            user32.DestroyMenu.restype = wintypes.BOOL
+
+            user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            user32.PostMessageW.restype = wintypes.BOOL
+            user32.GetMessageW.argtypes = [
+                ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT,
+            ]
+            user32.GetMessageW.restype = wintypes.BOOL
+            user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
+            user32.TranslateMessage.restype = wintypes.BOOL
+            user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+            user32.DispatchMessageW.restype = LRESULT
+            user32.PostQuitMessage.argtypes = [ctypes.c_int]
+            user32.PostQuitMessage.restype = None
+
+            user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+            user32.MessageBoxW.restype = ctypes.c_int
+
+            shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+            shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+
+            _WIN32_API_CONFIGURED = True
+
+    return user32, kernel32, shell32
 
 
 class WNDCLASSW(ctypes.Structure):
@@ -131,6 +206,8 @@ class WindowsTrayController:
             parts.append(f"라이브 녹화 {st['recording_count']}건")
         if st.get("vod_active_count", 0) > 0:
             parts.append(f"VOD 다운로드 {st['vod_active_count']}건")
+        if st.get("patreon_active_count", 0) > 0:
+            parts.append(f"Patreon 다운로드 {st['patreon_active_count']}건")
         if st.get("is_converting"):
             parts.append("MP4 변환 중")
         if parts:
@@ -141,7 +218,8 @@ class WindowsTrayController:
         self._stop_event.set()
         if self._hwnd and sys.platform == "win32":
             try:
-                ctypes.windll.user32.PostMessageW(self._hwnd, WM_CLOSE, 0, 0)
+                user32, _, _ = _configure_win32_api()
+                user32.PostMessageW(self._hwnd, WM_CLOSE, 0, 0)
             except Exception:
                 pass
 
@@ -154,15 +232,19 @@ class WindowsTrayController:
             details.append(f"• 실시간 라이브 녹화 {st['recording_count']}건")
         if st.get("vod_active_count", 0) > 0:
             details.append(f"• VOD 다운로드 {st['vod_active_count']}건")
+        if st.get("patreon_active_count", 0) > 0:
+            details.append(f"• Patreon 다운로드 {st['patreon_active_count']}건")
         if st.get("is_converting"):
             details.append("• MP4 무손실 변환 작업")
         body = (
             "현재 백그라운드에서 아래 작업이 진행 중입니다:\n\n"
             + "\n".join(details)
-            + "\n\n지금 종료하면 진행 중인 작업이 안전하게 중단되고 임시 파일이 정리됩니다.\n정말 통합 서버를 종료할까요?"
+            + "\n\n• VOD 다운로드는 일시정지되어 다음 실행 시 남은 구간부터 자동 이어받기 됩니다.\n"
+            + "• 실시간 라이브 녹화와 MP4 변환은 안전하게 마감됩니다.\n\n통합 서버를 종료할까요?"
         )
-        res = ctypes.windll.user32.MessageBoxW(
-            0,
+        user32, _, _ = _configure_win32_api()
+        res = user32.MessageBoxW(
+            None,
             body,
             "트위치 통합 레코더 — 안전 종료 확인",
             MB_YESNO | MB_ICONWARNING | MB_TOPMOST,
@@ -175,31 +257,7 @@ class WindowsTrayController:
                 pass
             return
 
-        user32 = ctypes.windll.user32
-        kernel32 = ctypes.windll.kernel32
-        shell32 = ctypes.windll.shell32
-
-        # Proper 64-bit argtypes/restypes
-        user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-        user32.DefWindowProcW.restype = LRESULT
-        user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
-        user32.RegisterClassW.restype = wintypes.ATOM
-        user32.CreateWindowExW.argtypes = [
-            wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
-            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-            wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
-        ]
-        user32.CreateWindowExW.restype = wintypes.HWND
-        user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT]
-        user32.LoadImageW.restype = wintypes.HANDLE
-        user32.CreatePopupMenu.restype = wintypes.HMENU
-        user32.AppendMenuW.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
-        user32.TrackPopupMenu.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND, wintypes.LPVOID]
-        user32.TrackPopupMenu.restype = wintypes.BOOL
-        user32.DestroyMenu.argtypes = [wintypes.HMENU]
-        user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-        shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
-        shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+        user32, kernel32, shell32 = _configure_win32_api()
 
         hinstance = kernel32.GetModuleHandleW(None)
         ico_path = ensure_tray_icon_file()
@@ -271,6 +329,7 @@ class WindowsTrayController:
         )
         self._hwnd = hwnd
 
+        initial_tip = self._build_status_text()[:127]
         nid = NOTIFYICONDATAW()
         nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
         nid.hWnd = hwnd
@@ -278,21 +337,26 @@ class WindowsTrayController:
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
         nid.uCallbackMessage = WM_TRAYICON
         nid.hIcon = self._hicon or 0
-        nid.szTip = self._build_status_text()[:127]
+        nid.szTip = initial_tip
         shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(nid))
 
-        # Periodic tooltip updater
+        # Periodic tooltip updater (only notifies shell when tooltip text changes)
         def _tip_updater() -> None:
+            last_tip = initial_tip
             while not self._stop_event.wait(3.0):
                 if not self._hwnd:
                     break
                 try:
+                    new_tip = self._build_status_text()[:127]
+                    if new_tip == last_tip:
+                        continue
+                    last_tip = new_tip
                     upd = NOTIFYICONDATAW()
                     upd.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
                     upd.hWnd = self._hwnd
                     upd.uID = 1
                     upd.uFlags = NIF_TIP
-                    upd.szTip = self._build_status_text()[:127]
+                    upd.szTip = new_tip
                     shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(upd))
                 except Exception:
                     break

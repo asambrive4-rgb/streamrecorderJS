@@ -5,14 +5,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import socket
+import subprocess
 import sys
 import threading
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 
-from app.config import DEFAULT_HOST, DEFAULT_PORT, find_ffmpeg_exe, find_streamlink_exe
+from app.config import CREATE_NO_WINDOW, DEFAULT_HOST, DEFAULT_PORT, find_ffmpeg_exe, find_streamlink_exe
 from app.server import UnifiedAppContext, create_server
 from app.tray import WindowsTrayController
 
@@ -37,6 +38,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="고정 포트 번호 (기본: 8765)")
     parser.add_argument("--no-browser", action="store_true", help="브라우저 자동 열기 비활성화")
     parser.add_argument("--no-tray", action="store_true", help="시스템 트레이 없이 콘솔 모드로 실행")
+    parser.add_argument("--resume-rec", default="", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     port = int(args.port)
@@ -49,6 +51,8 @@ def main() -> None:
         return
 
     shutdown_done = threading.Event()
+    restart_requested = threading.Event()
+    resume_streamers_ref: dict[str, list[str]] = {"ids": []}
     tray_ref: dict[str, WindowsTrayController | None] = {"tray": None}
     server_ref: dict[str, object] = {"server": None}
     ctx_ref: dict[str, UnifiedAppContext | None] = {"ctx": None}
@@ -74,7 +78,48 @@ def main() -> None:
         if tray_obj is not None:
             tray_obj.request_quit()
 
-    ctx = UnifiedAppContext(on_request_shutdown=_safe_shutdown, recorder_url=url)
+    def _safe_restart(resume_ids: list[str] | None = None) -> None:
+        resume_streamers_ref["ids"] = [s.strip() for s in (resume_ids or []) if s and s.strip()]
+        restart_requested.set()
+        _safe_shutdown()
+
+    def _spawn_restarted_process() -> None:
+        cleaned_argv: list[str] = []
+        skip_next = False
+        for arg in sys.argv[1:]:
+            if skip_next:
+                skip_next = False
+                continue
+            if arg == "--no-browser":
+                continue
+            if arg == "--resume-rec":
+                skip_next = True
+                continue
+            if arg.startswith("--resume-rec="):
+                continue
+            cleaned_argv.append(arg)
+        cmd = [sys.executable, str(Path(__file__).resolve()), *cleaned_argv, "--no-browser"]
+        if resume_streamers_ref["ids"]:
+            cmd.extend(["--resume-rec", ",".join(resume_streamers_ref["ids"])])
+        creationflags = 0
+        if sys.platform == "win32":
+            creationflags = (
+                getattr(subprocess, "DETACHED_PROCESS", 0)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                | CREATE_NO_WINDOW
+            )
+        subprocess.Popen(
+            cmd,
+            cwd=str(Path(__file__).resolve().parent),
+            close_fds=True,
+            creationflags=creationflags,
+        )
+
+    ctx = UnifiedAppContext(
+        on_request_shutdown=_safe_shutdown,
+        on_request_restart=_safe_restart,
+        recorder_url=url,
+    )
     ctx_ref["ctx"] = ctx
     server = create_server(args.host, port, ctx=ctx)
     server_ref["server"] = server
@@ -86,6 +131,19 @@ def main() -> None:
         name="unified-http-server",
     )
     server_thread.start()
+
+    if args.resume_rec:
+        resume_list = [s.strip() for s in args.resume_rec.split(",") if s.strip()]
+        if resume_list:
+            def _resume_recordings() -> None:
+                time.sleep(0.5)
+                for sid in resume_list:
+                    try:
+                        ctx.recorder.start_recording(sid)
+                    except Exception as exc:
+                        ctx.recorder.log(f"[재시작 후 녹화 자동 재개 실패] @{sid}: {exc}")
+
+            threading.Thread(target=_resume_recordings, daemon=True, name="resume-recordings").start()
 
     if not args.no_browser:
         def _open_browser() -> None:
@@ -104,8 +162,8 @@ def main() -> None:
         print("  종료 방법  : Ctrl+C 또는 설정 탭의 안전 종료 버튼")
         print("=" * 64)
         try:
-            while not shutdown_done.is_set() and server_thread.is_alive():
-                time.sleep(0.4)
+            while server_thread.is_alive() and not shutdown_done.wait(0.4):
+                pass
         except KeyboardInterrupt:
             print("\n통합 서버를 안전하게 종료합니다...")
         finally:
@@ -119,6 +177,10 @@ def main() -> None:
         )
         tray_ref["tray"] = tray
         tray.run_blocking()
+
+    if restart_requested.is_set():
+        time.sleep(0.25)
+        _spawn_restarted_process()
 
 
 if __name__ == "__main__":

@@ -3,14 +3,18 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import shutil
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
+
+from .utils import atomic_write_json
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "config.json"
@@ -26,26 +30,67 @@ DEFAULT_PORT = 8765
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 PYTHON_DIR = os.path.dirname(sys.executable)
+TOOL_CACHE_TTL_SEC = 15.0
 
-STREAMLINK_CANDIDATES = [
-    os.path.join(PYTHON_DIR, "Scripts", "streamlink.exe"),
-    r"C:\Users\joajo\AppData\Local\Programs\Python\Python312\Scripts\streamlink.exe",
-    r"C:\Users\joajo\AppData\Local\Programs\Python\Python38\Scripts\streamlink.exe",
-    "streamlink",
-]
+_TOOL_CACHE_LOCK = threading.Lock()
+_TOOL_CACHE: Dict[str, tuple[float, Optional[str]]] = {}
 
-FFMPEG_CANDIDATES = [
-    r"C:\Users\joajo\Downloads\ffmpeg-8.1-essentials_build\ffmpeg-8.1-essentials_build\bin\ffmpeg.exe",
-    r"C:\Users\joajo\AppData\Local\ms-playwright\ffmpeg-1011\ffmpeg-win64.exe",
-    str(PROJECT_ROOT / "ffmpeg.exe"),
-    "ffmpeg",
-]
 
-FFPROBE_CANDIDATES = [
-    r"C:\Users\joajo\Downloads\ffmpeg-8.1-essentials_build\ffmpeg-8.1-essentials_build\bin\ffprobe.exe",
-    str(PROJECT_ROOT / "ffprobe.exe"),
-    "ffprobe",
-]
+def clear_tool_cache() -> None:
+    """Invalidate cached tool executable lookups (e.g. after config changes)."""
+    with _TOOL_CACHE_LOCK:
+        _TOOL_CACHE.clear()
+
+
+def _cached_tool_lookup(key: str, resolver: Callable[[], Optional[str]]) -> Optional[str]:
+    now = time.monotonic()
+    with _TOOL_CACHE_LOCK:
+        entry = _TOOL_CACHE.get(key)
+        if entry is not None:
+            ts, cached_val = entry
+            if (now - ts) < TOOL_CACHE_TTL_SEC:
+                return cached_val
+    resolved = resolver()
+    with _TOOL_CACHE_LOCK:
+        _TOOL_CACHE[key] = (time.monotonic(), resolved)
+    return resolved
+
+
+def _resolve_env_exe(env_name: str) -> Optional[str]:
+    raw = os.environ.get(env_name, "").strip()
+    if not raw:
+        return None
+    if os.path.isfile(raw):
+        return raw
+    return shutil.which(raw)
+
+
+def _first_existing_file(candidates: List[Path | str]) -> Optional[str]:
+    for cand in candidates:
+        p = str(cand)
+        if p and os.path.isfile(p):
+            return p
+    return None
+
+
+def _python_script_candidates(exe_name: str) -> List[Path]:
+    cands: List[Path] = [Path(PYTHON_DIR) / "Scripts" / exe_name]
+    py_programs = Path.home() / "AppData" / "Local" / "Programs" / "Python"
+    if py_programs.is_dir():
+        for p in sorted(py_programs.glob(f"Python*/Scripts/{exe_name}"), reverse=True):
+            cands.append(p)
+    cands.append(PROJECT_ROOT / exe_name)
+    return cands
+
+
+def _downloads_ffmpeg_candidates(exe_name: str) -> List[Path]:
+    cands: List[Path] = []
+    downloads = Path.home() / "Downloads"
+    if downloads.is_dir():
+        for pattern in (f"ffmpeg*/bin/{exe_name}", f"ffmpeg*/*/bin/{exe_name}"):
+            for p in sorted(downloads.glob(pattern), reverse=True):
+                cands.append(p)
+    return cands
 
 DEFAULT_PROXY_URLS = "https://eu.luminous.dev,https://lb-as.cdn-perfprod.com,https://eu2.luminous.dev"
 
@@ -63,50 +108,79 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "converter_delete_original": False,
     "vod_max_concurrent": 1,
     "vod_auto_unmute": True,
+    "vod_auto_enqueue": True,
+    "patreon_output_dir": "",
+    "patreon_include_embeds": True,
+    "patreon_skip_duplicates": True,
+    "patreon_auto_enqueue": True,
+    "patreon_concurrent_fragments": 8,
+    "watchlist_auto_add_on_paste": True,
     "media_server_autostart": False,
     "theme_mode": "Dark",
 }
 
 
 def find_streamlink_exe() -> Optional[str]:
-    for cand in STREAMLINK_CANDIDATES:
-        if cand == "streamlink":
-            found = shutil.which("streamlink")
-            if found:
-                return found
-        elif os.path.isfile(cand):
-            return cand
-    return None
+    def _resolve() -> Optional[str]:
+        return (
+            _resolve_env_exe("STREAMLINK_PATH")
+            or _first_existing_file(_python_script_candidates("streamlink.exe"))
+            or shutil.which("streamlink")
+        )
+
+    return _cached_tool_lookup("streamlink", _resolve)
 
 
 def find_ffmpeg_exe() -> Optional[str]:
-    for cand in FFMPEG_CANDIDATES:
-        if cand == "ffmpeg":
-            found = shutil.which("ffmpeg")
-            if found:
-                return found
-        elif os.path.isfile(cand):
-            return cand
-    try:
-        import imageio_ffmpeg  # type: ignore
+    def _resolve() -> Optional[str]:
+        env_hit = _resolve_env_exe("FFMPEG_PATH")
+        if env_hit:
+            return env_hit
+        cands: List[Path | str] = list(_downloads_ffmpeg_candidates("ffmpeg.exe"))
+        pw_dir = Path.home() / "AppData" / "Local" / "ms-playwright"
+        if pw_dir.is_dir():
+            cands.extend(sorted(pw_dir.glob("ffmpeg-*/ffmpeg-win64.exe"), reverse=True))
+        cands.append(PROJECT_ROOT / "ffmpeg.exe")
+        local_hit = _first_existing_file(cands)
+        if local_hit:
+            return local_hit
+        which_hit = shutil.which("ffmpeg")
+        if which_hit:
+            return which_hit
+        try:
+            import imageio_ffmpeg  # type: ignore
 
-        exe = imageio_ffmpeg.get_ffmpeg_exe()
-        if exe and os.path.isfile(exe):
-            return exe
-    except Exception:
-        pass
-    return None
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+            if exe and os.path.isfile(exe):
+                return exe
+        except Exception:
+            pass
+        return None
+
+    return _cached_tool_lookup("ffmpeg", _resolve)
 
 
 def find_ffprobe_exe() -> Optional[str]:
-    for cand in FFPROBE_CANDIDATES:
-        if cand == "ffprobe":
-            found = shutil.which("ffprobe")
-            if found:
-                return found
-        elif os.path.isfile(cand):
-            return cand
-    return None
+    def _resolve() -> Optional[str]:
+        env_hit = _resolve_env_exe("FFPROBE_PATH")
+        if env_hit:
+            return env_hit
+        cands: List[Path | str] = list(_downloads_ffmpeg_candidates("ffprobe.exe"))
+        cands.append(PROJECT_ROOT / "ffprobe.exe")
+        return _first_existing_file(cands) or shutil.which("ffprobe")
+
+    return _cached_tool_lookup("ffprobe", _resolve)
+
+
+def find_yt_dlp_exe() -> Optional[str]:
+    def _resolve() -> Optional[str]:
+        return (
+            _resolve_env_exe("YT_DLP_PATH")
+            or _first_existing_file(_python_script_candidates("yt-dlp.exe"))
+            or shutil.which("yt-dlp")
+        )
+
+    return _cached_tool_lookup("yt_dlp", _resolve)
 
 
 def normalize_root_output_dir(
@@ -264,6 +338,17 @@ class ConfigStore:
             vod_conc = 1
         merged["vod_max_concurrent"] = max(1, min(2, vod_conc))
         merged["vod_auto_unmute"] = bool(merged.get("vod_auto_unmute", True))
+        merged["vod_auto_enqueue"] = bool(merged.get("vod_auto_enqueue", True))
+        merged["patreon_output_dir"] = str(merged.get("patreon_output_dir") or "").strip()
+        merged["patreon_include_embeds"] = bool(merged.get("patreon_include_embeds", True))
+        merged["patreon_skip_duplicates"] = bool(merged.get("patreon_skip_duplicates", True))
+        merged["patreon_auto_enqueue"] = bool(merged.get("patreon_auto_enqueue", True))
+        try:
+            pat_frag = int(merged.get("patreon_concurrent_fragments", 8))
+        except (TypeError, ValueError):
+            pat_frag = 8
+        merged["patreon_concurrent_fragments"] = max(1, min(16, pat_frag))
+        merged["watchlist_auto_add_on_paste"] = bool(merged.get("watchlist_auto_add_on_paste", True))
         merged["media_server_autostart"] = bool(merged.get("media_server_autostart", False))
 
         theme = str(merged.get("theme_mode") or "Dark").strip()
@@ -274,14 +359,11 @@ class ConfigStore:
         return merged
 
     def _save_locked(self) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self._path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(self._data, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, self._path)
+        atomic_write_json(self._path, self._data, indent=2)
 
     def get_all(self) -> Dict[str, Any]:
         with self._lock:
-            return json.loads(json.dumps(self._data))
+            return copy.deepcopy(self._data)
 
     def get(self, key: str, default: Any = None) -> Any:
         with self._lock:
@@ -295,6 +377,16 @@ class ConfigStore:
             p = (PROJECT_ROOT / p).resolve()
         return p
 
+    def get_patreon_output_dir(self) -> Path:
+        with self._lock:
+            raw = str(self._data.get("patreon_output_dir") or "").strip()
+        if not raw:
+            return self.get_output_dir()
+        p = Path(raw).expanduser()
+        if not p.is_absolute():
+            p = (PROJECT_ROOT / p).resolve()
+        return p
+
     def update(self, changes: Dict[str, Any]) -> Dict[str, Any]:
         with self._lock:
             allowed_bool = {
@@ -303,6 +395,11 @@ class ConfigStore:
                 "auto_convert_mp4",
                 "converter_delete_original",
                 "vod_auto_unmute",
+                "vod_auto_enqueue",
+                "patreon_include_embeds",
+                "patreon_skip_duplicates",
+                "patreon_auto_enqueue",
+                "watchlist_auto_add_on_paste",
                 "media_server_autostart",
             }
             for k in allowed_bool:
@@ -315,6 +412,17 @@ class ConfigStore:
                     candidate = (PROJECT_ROOT / candidate).resolve()
                 candidate.mkdir(parents=True, exist_ok=True)
                 self._data["output_dir"] = str(candidate)
+
+            if "patreon_output_dir" in changes and changes["patreon_output_dir"] is not None:
+                raw_p = str(changes["patreon_output_dir"]).strip()
+                if not raw_p:
+                    self._data["patreon_output_dir"] = ""
+                else:
+                    candidate = Path(raw_p).expanduser()
+                    if not candidate.is_absolute():
+                        candidate = (PROJECT_ROOT / candidate).resolve()
+                    candidate.mkdir(parents=True, exist_ok=True)
+                    self._data["patreon_output_dir"] = str(candidate)
 
             if "quality" in changes and str(changes["quality"]).strip():
                 self._data["quality"] = str(changes["quality"]).strip()
@@ -332,6 +440,13 @@ class ConfigStore:
                     val = 1
                 self._data["vod_max_concurrent"] = max(1, min(2, val))
 
+            if "patreon_concurrent_fragments" in changes and changes["patreon_concurrent_fragments"] is not None:
+                try:
+                    p_val = int(changes["patreon_concurrent_fragments"])
+                except (TypeError, ValueError):
+                    p_val = 8
+                self._data["patreon_concurrent_fragments"] = max(1, min(16, p_val))
+
             if "theme_mode" in changes and str(changes["theme_mode"]).strip() in ("Dark", "Light", "System"):
                 self._data["theme_mode"] = str(changes["theme_mode"]).strip()
 
@@ -342,4 +457,5 @@ class ConfigStore:
                 self._data["streamers"] = changes["streamers"]
 
             self._save_locked()
-            return json.loads(json.dumps(self._data))
+            clear_tool_cache()
+            return copy.deepcopy(self._data)

@@ -2,7 +2,16 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 
-set "PYW_EXE=C:\Users\joajo\AppData\Local\Programs\Python\Python312\pythonw.exe"
-if not exist "%PYW_EXE%" set "PYW_EXE=pythonw"
+set "PYW_EXE=%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe"
+if exist "%PYW_EXE%" (
+    start "" "%PYW_EXE%" "%~dp0server_app.py"
+    exit /b 0
+)
 
-start "" "%PYW_EXE%" "%~dp0server_app.py"
+where pyw >nul 2>&1
+if %errorlevel%==0 (
+    start "" pyw "%~dp0server_app.py"
+    exit /b 0
+)
+
+start "" pythonw "%~dp0server_app.py"

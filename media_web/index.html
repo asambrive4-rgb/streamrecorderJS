@@ -4,13 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>서버 영상 보관함</title>
+  <script>
+    (function () {
+      var valid = { archive: 1, watchlist: 1 };
+      var h = (location.hash || "").replace(/^#/, "").trim();
+      try { h = decodeURIComponent(h); } catch (e) {}
+      if (h.indexOf("tab-") === 0) h = h.slice(4);
+      document.documentElement.setAttribute("data-init-media-tab", valid[h] ? h : "archive");
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/shared/watchlist.css" />
 </head>
 <body>
   <!-- ==================================================================== -->
   <!-- ARCHIVE VIEW (구분 없는 깔끔한 영상 보관함 · 클릭 즉시 이어보기)     -->
   <!-- ==================================================================== -->
-  <div id="archiveView" class="archive-view">
+  <div class="archive-view">
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
@@ -19,7 +29,12 @@
           <span id="statsPill" class="stats-pill">불러오는 중...</span>
         </div>
 
-        <div class="topbar-controls">
+        <nav class="media-nav-tabs" role="tablist" aria-label="화면 전환">
+          <button class="media-nav-tab active" data-media-tab="archive" role="tab" aria-selected="true" type="button"><span>보관함</span></button>
+          <button class="media-nav-tab" data-media-tab="watchlist" role="tab" aria-selected="false" type="button"><span>볼 영상</span></button>
+        </nav>
+
+        <div id="archiveControls" class="topbar-controls">
           <input id="searchInput" type="search" class="search-input" placeholder="파일명, 날짜 검색" autocomplete="off" />
           <select id="sortSelect" class="sort-select" aria-label="정렬">
             <option value="newest">최신순</option>
@@ -30,17 +45,25 @@
       </div>
     </header>
 
-    <div class="filter-bar">
-      <div id="streamerChips" class="chip-row"></div>
-    </div>
-
-    <main class="archive-main">
-      <div id="videoGrid" class="video-grid"></div>
-      <div id="emptyState" class="empty-state hidden">
-        <p class="empty-title">재생 가능한 MP4 영상이 없습니다</p>
-        <p class="empty-sub">녹화 후 MP4 변환이 완료되거나 VOD 복구로 내려받은 영상이 자동으로 표시됩니다.</p>
+    <section id="mediaTabArchive" class="media-tab-panel active" role="tabpanel">
+      <div class="filter-bar">
+        <div id="streamerChips" class="chip-row"></div>
       </div>
-    </main>
+
+      <main class="archive-main">
+        <div id="videoGrid" class="video-grid"></div>
+        <div id="emptyState" class="empty-state hidden">
+          <p class="empty-title">재생 가능한 MP4 영상이 없습니다</p>
+          <p class="empty-sub">녹화 후 MP4 변환이 완료되거나 VOD 복구로 내려받은 영상이 자동으로 표시됩니다.</p>
+        </div>
+      </main>
+    </section>
+
+    <section id="mediaTabWatchlist" class="media-tab-panel hidden" role="tabpanel">
+      <main class="watchlist-main">
+        <div id="mediaWatchlistMount"></div>
+      </main>
+    </section>
   </div>
 
   <!-- ==================================================================== -->
@@ -49,6 +72,16 @@
   <div id="playerView" class="player-view hidden" aria-hidden="true">
     <div id="playerStage" class="player-stage">
       <video id="videoEl" class="video-el" playsinline webkit-playsinline preload="metadata"></video>
+
+      <!-- Persistent subtle top-right indicator during copyright-muted VOD ranges -->
+      <div id="mutedZoneBadge" class="muted-zone-badge hidden" aria-live="polite">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span>음소거 구간</span>
+      </div>
 
       <!-- Ultra-minimal corner OSD for keyboard seeking (NEVER shows full HUD!) -->
       <div id="miniOsd" class="mini-osd hidden"></div>
@@ -64,13 +97,34 @@
             <div id="playerTitle" class="hud-title">-</div>
             <div id="playerMeta" class="hud-sub">-</div>
           </div>
-          <button id="btnRestart" class="hud-btn" type="button" title="처음부터 재생 (Home / 0)">처음부터</button>
+          <div class="hud-top-actions">
+            <button id="btnRestart" class="hud-btn" type="button" title="처음부터 재생 (Home / 0)">처음부터</button>
+            <button id="btnPlayerDelete" class="hud-btn danger" type="button" title="이 영상 파일 삭제">삭제</button>
+          </div>
         </div>
 
         <div class="hud-bottom">
           <div class="seek-row">
             <span id="timeCur" class="time-text">00:00</span>
-            <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" step="1" aria-label="재생 위치" />
+
+            <div id="seekWrap" class="seek-wrap" role="slider" aria-label="재생 위치" tabindex="0">
+              <!-- Hover / Touch-Drag Video Frame Preview Popup -->
+              <div id="seekPreview" class="seek-preview hidden" aria-hidden="true">
+                <div class="seek-preview-frame">
+                  <img id="seekPreviewImg" alt="" />
+                </div>
+                <div id="seekPreviewTime" class="seek-preview-time">00:00</div>
+                <div id="seekPreviewClock" class="seek-preview-clock hidden"></div>
+              </div>
+
+              <div class="seek-track">
+                <div id="seekMutedLayer" class="seek-muted-layer"></div>
+                <div id="seekHoverFill" class="seek-hover-fill"></div>
+                <div id="seekPlayedFill" class="seek-played-fill"></div>
+                <div id="seekKnob" class="seek-knob"></div>
+              </div>
+            </div>
+
             <span id="timeDur" class="time-text">00:00</span>
           </div>
 
@@ -94,6 +148,9 @@
     </div>
   </div>
 
-  <script src="/app.js"></script>
+  <div id="toast" class="toast hidden" role="alert" aria-live="assertive"></div>
+  <div id="mediaToastStack" class="wl-toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

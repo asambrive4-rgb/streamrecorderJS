@@ -1,0 +1,4177 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "streamrecorderJS Unified API",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/api/events": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Sse Events",
+        "operationId": "sse_events_api_events_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/state": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get State",
+        "operationId": "get_state_api_state_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnifiedStateSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media-server": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Media Server Status",
+        "operationId": "get_media_server_status_api_media_server_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Update Settings",
+        "operationId": "update_settings_api_settings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsUpdateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/browse-patreon-folder": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Browse Patreon Folder",
+        "operationId": "browse_patreon_folder_api_settings_browse_patreon_folder_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowsePatreonFolderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/browse-folder": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Browse Folder",
+        "operationId": "browse_folder_api_settings_browse_folder_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowseFolderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media-server/start": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Start Media Server",
+        "operationId": "start_media_server_api_media_server_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaServerStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media-server/stop": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Stop Media Server",
+        "operationId": "stop_media_server_api_media_server_stop_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media-server/autostart": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Set Media Server Autostart",
+        "operationId": "set_media_server_autostart_api_media_server_autostart_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaServerAutostartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/shutdown": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "System Shutdown",
+        "operationId": "system_shutdown_api_system_shutdown_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShutdownRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShutdownResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/restart": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "System Restart",
+        "operationId": "system_restart_api_system_restart_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avatar/{sid}": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Get Avatar",
+        "operationId": "get_avatar_api_avatar__sid__get",
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/streamers": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Add Streamer",
+        "operationId": "add_streamer_api_streamers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamerCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/streamers/select": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Select Streamer",
+        "operationId": "select_streamer_api_streamers_select_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamerSelectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectStreamerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/streamers/refresh-live": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Refresh Live Statuses",
+        "operationId": "refresh_live_statuses_api_streamers_refresh_live_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/streamers/{sid}": {
+      "put": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Update Streamer",
+        "operationId": "update_streamer_api_streamers__sid__put",
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamerUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Delete Streamer",
+        "operationId": "delete_streamer_api_streamers__sid__delete",
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recording/start": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Start Recording",
+        "operationId": "start_recording_api_recording_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingTargetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingStartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recording/stop": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Stop Recording",
+        "operationId": "stop_recording_api_recording_stop_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingTargetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recording/split": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Split Recording",
+        "operationId": "split_recording_api_recording_split_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingTargetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingSplitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logs/clear": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Clear Logs",
+        "operationId": "clear_logs_api_logs_clear_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/analyze": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Analyze Vod",
+        "operationId": "analyze_vod_api_vod_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VodAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/cards/clear": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Clear Vod Cards",
+        "operationId": "clear_vod_cards_api_vod_cards_clear_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/cards/{key}": {
+      "delete": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Remove Vod Card",
+        "operationId": "remove_vod_card_api_vod_cards__key__delete",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/downloads": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Enqueue Vod Download",
+        "operationId": "enqueue_vod_download_api_vod_downloads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VodDownloadEnqueueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VodJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/downloads/clear-finished": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Clear Finished Vod Downloads",
+        "operationId": "clear_finished_vod_downloads_api_vod_downloads_clear_finished_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VodClearFinishedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/downloads/{job_id}/cancel": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Cancel Vod Download",
+        "operationId": "cancel_vod_download_api_vod_downloads__job_id__cancel_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VodJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/downloads/{job_id}/retry": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Retry Vod Download",
+        "operationId": "retry_vod_download_api_vod_downloads__job_id__retry_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VodJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/downloads/{job_id}/open-folder": {
+      "post": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Open Vod Download Folder",
+        "operationId": "open_vod_download_folder_api_vod_downloads__job_id__open_folder_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFolderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vod/downloads/{job_id}": {
+      "delete": {
+        "tags": [
+          "vod"
+        ],
+        "summary": "Remove Vod Download",
+        "operationId": "remove_vod_download_api_vod_downloads__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/auth/login": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Patreon Auth Login",
+        "operationId": "patreon_auth_login_api_patreon_auth_login_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonAuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/auth/cancel-login": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Patreon Auth Cancel Login",
+        "operationId": "patreon_auth_cancel_login_api_patreon_auth_cancel_login_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonAuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/auth/verify": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Patreon Auth Verify",
+        "operationId": "patreon_auth_verify_api_patreon_auth_verify_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonAuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/auth/cookie": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Patreon Auth Cookie",
+        "operationId": "patreon_auth_cookie_api_patreon_auth_cookie_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatreonCookieRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonAuthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/auth/logout": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Patreon Auth Logout",
+        "operationId": "patreon_auth_logout_api_patreon_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonAuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/downloads": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Enqueue Patreon Downloads",
+        "operationId": "enqueue_patreon_downloads_api_patreon_downloads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatreonEnqueueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/downloads/clear-finished": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Clear Finished Patreon Downloads",
+        "operationId": "clear_finished_patreon_downloads_api_patreon_downloads_clear_finished_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonClearFinishedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/creators/open-folder": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Open Patreon Creator Folder",
+        "operationId": "open_patreon_creator_folder_api_patreon_creators_open_folder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatreonOpenCreatorFolderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFolderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/downloads/{job_id}/cancel": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Cancel Patreon Download",
+        "operationId": "cancel_patreon_download_api_patreon_downloads__job_id__cancel_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/downloads/{job_id}/retry": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Retry Patreon Download",
+        "operationId": "retry_patreon_download_api_patreon_downloads__job_id__retry_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatreonJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/downloads/{job_id}/open-folder": {
+      "post": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Open Patreon Download Folder",
+        "operationId": "open_patreon_download_folder_api_patreon_downloads__job_id__open_folder_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFolderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patreon/downloads/{job_id}": {
+      "delete": {
+        "tags": [
+          "patreon"
+        ],
+        "summary": "Remove Patreon Download",
+        "operationId": "remove_patreon_download_api_patreon_downloads__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Get Library",
+        "operationId": "get_library_api_library_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainLibraryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library/thumb": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Get Library Thumb",
+        "operationId": "get_library_thumb_api_library_thumb_get",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "P"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/convert": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Enqueue Convert",
+        "operationId": "enqueue_convert_api_convert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/convert/cancel": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Cancel Convert",
+        "operationId": "cancel_convert_api_convert_cancel_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/open-folder": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Open Folder",
+        "operationId": "open_folder_api_files_open_folder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileOpenFolderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFolderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/open-external": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Open External",
+        "operationId": "open_external_api_files_open_external_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileOpenExternalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFolderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library/file": {
+      "delete": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Delete Library File",
+        "operationId": "delete_library_file_api_library_file_delete",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "P"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteLibraryFileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Get Watchlist State",
+        "operationId": "get_watchlist_state_api_watchlist_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/thumbs/{fname}": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Get Watchlist Thumb",
+        "operationId": "get_watchlist_thumb_api_watchlist_thumbs__fname__get",
+        "parameters": [
+          {
+            "name": "fname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fname"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/items": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Add Watchlist Items",
+        "operationId": "add_watchlist_items_api_watchlist_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistItemCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/items/reorder": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Reorder Watchlist Items",
+        "operationId": "reorder_watchlist_items_api_watchlist_items_reorder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistItemReorderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/items/restore": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Restore Watchlist Item",
+        "operationId": "restore_watchlist_item_api_watchlist_items_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistItemRestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/items/{item_id}/refetch": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Refetch Watchlist Item",
+        "operationId": "refetch_watchlist_item_api_watchlist_items__item_id__refetch_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/metadata": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Fetch Watchlist Metadata",
+        "operationId": "fetch_watchlist_metadata_api_watchlist_metadata_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistMetadataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/folders": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Create Watchlist Folder",
+        "operationId": "create_watchlist_folder_api_watchlist_folders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistFolderCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/streamers": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Create Watchlist Streamer",
+        "operationId": "create_watchlist_streamer_api_watchlist_streamers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistStreamerCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/settings": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Update Watchlist Settings",
+        "operationId": "update_watchlist_settings_api_watchlist_settings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/import": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Import Watchlist",
+        "operationId": "import_watchlist_api_watchlist_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/open-local": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Open Watchlist Local",
+        "operationId": "open_watchlist_local_api_watchlist_open_local_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistOpenLocalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFolderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/items/{item_id}": {
+      "put": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Update Watchlist Item",
+        "operationId": "update_watchlist_item_api_watchlist_items__item_id__put",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Delete Watchlist Item",
+        "operationId": "delete_watchlist_item_api_watchlist_items__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/folders/{folder_id}": {
+      "put": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Update Watchlist Folder",
+        "operationId": "update_watchlist_folder_api_watchlist_folders__folder_id__put",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistFolderUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Delete Watchlist Folder",
+        "operationId": "delete_watchlist_folder_api_watchlist_folders__folder_id__delete",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/streamers/rename": {
+      "put": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Rename Watchlist Streamer",
+        "operationId": "rename_watchlist_streamer_api_watchlist_streamers_rename_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistStreamerRenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/streamers/{name}": {
+      "delete": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Delete Watchlist Streamer",
+        "operationId": "delete_watchlist_streamer_api_watchlist_streamers__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BrowseFolderResponse": {
+        "properties": {
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Dir"
+          },
+          "disk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "title": "BrowseFolderResponse"
+      },
+      "BrowsePatreonFolderResponse": {
+        "properties": {
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "patreon_output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Output Dir"
+          },
+          "patreon_disk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Disk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "title": "BrowsePatreonFolderResponse"
+      },
+      "ConvertRequest": {
+        "properties": {
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "selected",
+                  "all"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Mode",
+            "default": "selected"
+          },
+          "streamer_id": {
+            "type": "string",
+            "title": "Streamer Id",
+            "default": ""
+          },
+          "rel_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rel Paths"
+          },
+          "force_overwrite": {
+            "type": "boolean",
+            "title": "Force Overwrite",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ConvertRequest"
+      },
+      "ConvertResponse": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "message"
+        ],
+        "title": "ConvertResponse"
+      },
+      "DeleteLibraryFileResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "DeleteLibraryFileResponse"
+      },
+      "FileOpenExternalRequest": {
+        "properties": {
+          "rel_path": {
+            "type": "string",
+            "title": "Rel Path",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "FileOpenExternalRequest"
+      },
+      "FileOpenFolderRequest": {
+        "properties": {
+          "rel_path": {
+            "type": "string",
+            "title": "Rel Path",
+            "default": ""
+          },
+          "streamer_id": {
+            "type": "string",
+            "title": "Streamer Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "FileOpenFolderRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "recording_count": {
+            "type": "integer",
+            "title": "Recording Count",
+            "default": 0
+          },
+          "vod_active_count": {
+            "type": "integer",
+            "title": "Vod Active Count",
+            "default": 0
+          },
+          "patreon_active_count": {
+            "type": "integer",
+            "title": "Patreon Active Count",
+            "default": 0
+          },
+          "is_converting": {
+            "type": "boolean",
+            "title": "Is Converting",
+            "default": false
+          },
+          "has_active_work": {
+            "type": "boolean",
+            "title": "Has Active Work",
+            "default": false
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "app": {
+            "type": "string",
+            "title": "App",
+            "default": "streamrecorderJS-unified"
+          },
+          "ffmpeg_ready": {
+            "type": "boolean",
+            "title": "Ffmpeg Ready",
+            "default": false
+          },
+          "streamlink_ready": {
+            "type": "boolean",
+            "title": "Streamlink Ready",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "HealthResponse"
+      },
+      "MainLibraryResponse": {
+        "properties": {
+          "library": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Library"
+          },
+          "converter": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Converter"
+          },
+          "disk": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Disk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "library",
+          "converter",
+          "disk"
+        ],
+        "title": "MainLibraryResponse"
+      },
+      "MediaServerAutostartRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "MediaServerAutostartRequest"
+      },
+      "MediaServerStartRequest": {
+        "properties": {
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          }
+        },
+        "type": "object",
+        "title": "MediaServerStartRequest"
+      },
+      "MediaServerStatus": {
+        "properties": {
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "pc_url": {
+            "type": "string",
+            "title": "Pc Url"
+          },
+          "hotspot_url": {
+            "type": "string",
+            "title": "Hotspot Url"
+          },
+          "primary_url": {
+            "type": "string",
+            "title": "Primary Url"
+          },
+          "autostart": {
+            "type": "boolean",
+            "title": "Autostart"
+          }
+        },
+        "type": "object",
+        "required": [
+          "running",
+          "port",
+          "pc_url",
+          "hotspot_url",
+          "primary_url",
+          "autostart"
+        ],
+        "title": "MediaServerStatus"
+      },
+      "OkResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "OkResponse"
+      },
+      "OpenFolderResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "path"
+        ],
+        "title": "OpenFolderResponse"
+      },
+      "PatreonAuthResponse": {
+        "properties": {
+          "auth": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Auth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auth"
+        ],
+        "title": "PatreonAuthResponse"
+      },
+      "PatreonClearFinishedResponse": {
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed"
+        ],
+        "title": "PatreonClearFinishedResponse"
+      },
+      "PatreonCookieRequest": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "PatreonCookieRequest"
+      },
+      "PatreonEnqueueRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "skip_duplicates": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Duplicates"
+          },
+          "include_embeds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Embeds"
+          }
+        },
+        "type": "object",
+        "title": "PatreonEnqueueRequest"
+      },
+      "PatreonJobResponse": {
+        "properties": {
+          "job": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "PatreonJobResponse"
+      },
+      "PatreonOpenCreatorFolderRequest": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "PatreonOpenCreatorFolderRequest"
+      },
+      "RecordingSplitResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "RecordingSplitResponse"
+      },
+      "RecordingStartResponse": {
+        "properties": {
+          "session": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Session"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "title": "RecordingStartResponse"
+      },
+      "RecordingTargetRequest": {
+        "properties": {
+          "streamer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamer Id"
+          }
+        },
+        "type": "object",
+        "title": "RecordingTargetRequest"
+      },
+      "RestartRequest": {
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          },
+          "auto_stop_recordings": {
+            "type": "boolean",
+            "title": "Auto Stop Recordings",
+            "default": false
+          },
+          "resume_recordings": {
+            "type": "boolean",
+            "title": "Resume Recordings",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "RestartRequest"
+      },
+      "RestartResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "stopped_recordings": {
+            "type": "integer",
+            "title": "Stopped Recordings",
+            "default": 0
+          },
+          "resume_streamers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resume Streamers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "RestartResponse"
+      },
+      "SelectStreamerResponse": {
+        "properties": {
+          "selected_streamer_id": {
+            "type": "string",
+            "title": "Selected Streamer Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "selected_streamer_id"
+        ],
+        "title": "SelectStreamerResponse"
+      },
+      "SettingsUpdateRequest": {
+        "properties": {
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Dir"
+          },
+          "patreon_output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Output Dir"
+          },
+          "use_streamer_subfolder": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use Streamer Subfolder"
+          },
+          "use_adblock_proxy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use Adblock Proxy"
+          },
+          "proxy_urls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxy Urls"
+          },
+          "auto_convert_mp4": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Convert Mp4"
+          },
+          "converter_delete_original": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converter Delete Original"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "segment_duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Duration"
+          },
+          "vod_max_concurrent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vod Max Concurrent"
+          },
+          "vod_auto_unmute": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vod Auto Unmute"
+          },
+          "vod_auto_enqueue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vod Auto Enqueue"
+          },
+          "patreon_include_embeds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Include Embeds"
+          },
+          "patreon_skip_duplicates": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Skip Duplicates"
+          },
+          "patreon_auto_enqueue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Auto Enqueue"
+          },
+          "patreon_concurrent_fragments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patreon Concurrent Fragments"
+          },
+          "watchlist_auto_add_on_paste": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watchlist Auto Add On Paste"
+          },
+          "media_server_autostart": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Server Autostart"
+          },
+          "theme_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Mode"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "SettingsUpdateRequest"
+      },
+      "SettingsUpdateResponse": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "disk": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Disk"
+          },
+          "patreon_disk": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Patreon Disk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config",
+          "disk",
+          "patreon_disk"
+        ],
+        "title": "SettingsUpdateResponse"
+      },
+      "ShutdownRequest": {
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          },
+          "auto_stop_recordings": {
+            "type": "boolean",
+            "title": "Auto Stop Recordings",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ShutdownRequest"
+      },
+      "ShutdownResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "stopped_recordings": {
+            "type": "integer",
+            "title": "Stopped Recordings",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ShutdownResponse"
+      },
+      "StreamerCreateRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "StreamerCreateRequest"
+      },
+      "StreamerResponse": {
+        "properties": {
+          "streamer": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Streamer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "streamer"
+        ],
+        "title": "StreamerResponse"
+      },
+      "StreamerSelectRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "StreamerSelectRequest"
+      },
+      "StreamerUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "title": "StreamerUpdateRequest"
+      },
+      "ToolsStatus": {
+        "properties": {
+          "streamlink": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamlink"
+          },
+          "ffmpeg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ffmpeg"
+          },
+          "ffprobe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ffprobe"
+          },
+          "yt_dlp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yt Dlp"
+          }
+        },
+        "type": "object",
+        "title": "ToolsStatus"
+      },
+      "UnifiedStateSnapshot": {
+        "properties": {
+          "app": {
+            "type": "string",
+            "title": "App",
+            "default": "streamrecorderJS-unified"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "selected_streamer_id": {
+            "type": "string",
+            "title": "Selected Streamer Id"
+          },
+          "streamers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Streamers"
+          },
+          "recordings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Recordings"
+          },
+          "logs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Logs"
+          },
+          "converter": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Converter"
+          },
+          "vod_cards": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Vod Cards"
+          },
+          "vod_jobs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Vod Jobs"
+          },
+          "patreon_auth": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Patreon Auth"
+          },
+          "patreon_jobs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Patreon Jobs"
+          },
+          "patreon_creators": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Patreon Creators"
+          },
+          "patreon_disk": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Patreon Disk"
+          },
+          "watchlist": {
+            "$ref": "#/components/schemas/WatchlistStateResponse"
+          },
+          "media_server": {
+            "$ref": "#/components/schemas/MediaServerStatus"
+          },
+          "recorder_server": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Recorder Server"
+          },
+          "disk": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Disk"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/ToolsStatus"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "config",
+          "selected_streamer_id",
+          "streamers",
+          "recordings",
+          "logs",
+          "converter",
+          "vod_cards",
+          "vod_jobs",
+          "patreon_auth",
+          "patreon_jobs",
+          "patreon_creators",
+          "patreon_disk",
+          "watchlist",
+          "media_server",
+          "recorder_server",
+          "disk",
+          "tools"
+        ],
+        "title": "UnifiedStateSnapshot"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VodAnalyzeRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "auto_enqueue": {
+            "type": "boolean",
+            "title": "Auto Enqueue",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "VodAnalyzeRequest"
+      },
+      "VodClearFinishedResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed"
+        ],
+        "title": "VodClearFinishedResponse"
+      },
+      "VodDownloadEnqueueRequest": {
+        "properties": {
+          "card_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Key"
+          },
+          "streamer_login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamer Login"
+          },
+          "streamer_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamer Display Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "quality_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Id"
+          },
+          "quality_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Label"
+          },
+          "m3u8_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "M3U8 Url"
+          },
+          "unmuted_m3u8_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unmuted M3U8 Url"
+          },
+          "auto_unmute": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Unmute"
+          },
+          "is_muted_source": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Muted Source"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "VodDownloadEnqueueRequest"
+      },
+      "VodJobResponse": {
+        "properties": {
+          "job": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "VodJobResponse"
+      },
+      "WatchlistFolderCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "default": "#3b82f6"
+          }
+        },
+        "type": "object",
+        "title": "WatchlistFolderCreateRequest"
+      },
+      "WatchlistFolderModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "title": "WatchlistFolderModel"
+      },
+      "WatchlistFolderUpdateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "title": "WatchlistFolderUpdateRequest"
+      },
+      "WatchlistImportRequest": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "replace"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "WatchlistImportRequest"
+      },
+      "WatchlistItemCreateRequest": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform",
+            "default": "auto"
+          },
+          "folderId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folderid"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "thumbnail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail"
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "WatchlistItemCreateRequest"
+      },
+      "WatchlistItemModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "youtube",
+                  "patreon",
+                  "streamrecorderJS",
+                  "other"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Platform"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "default": ""
+          },
+          "folderId": {
+            "type": "string",
+            "title": "Folderid",
+            "default": ""
+          },
+          "memo": {
+            "type": "string",
+            "title": "Memo",
+            "default": ""
+          },
+          "thumbnail": {
+            "type": "string",
+            "title": "Thumbnail",
+            "default": ""
+          },
+          "isLocal": {
+            "type": "boolean",
+            "title": "Islocal",
+            "default": false
+          },
+          "isPlaylist": {
+            "type": "boolean",
+            "title": "Isplaylist",
+            "default": false
+          },
+          "order": {
+            "type": "integer",
+            "title": "Order",
+            "default": 0
+          },
+          "createdAt": {
+            "type": "integer",
+            "title": "Createdat",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "title",
+          "platform"
+        ],
+        "title": "WatchlistItemModel"
+      },
+      "WatchlistItemReorderRequest": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id",
+            "default": ""
+          },
+          "insert_before": {
+            "type": "boolean",
+            "title": "Insert Before",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "WatchlistItemReorderRequest"
+      },
+      "WatchlistItemRestoreRequest": {
+        "properties": {
+          "item": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "index": {
+            "title": "Index",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "WatchlistItemRestoreRequest"
+      },
+      "WatchlistMetadataRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "title": "WatchlistMetadataRequest"
+      },
+      "WatchlistOpenLocalRequest": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "WatchlistOpenLocalRequest"
+      },
+      "WatchlistSettingsModel": {
+        "properties": {
+          "view": {
+            "type": "string",
+            "title": "View",
+            "default": "list"
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort",
+            "default": "manual"
+          },
+          "auto_add_on_paste": {
+            "type": "boolean",
+            "title": "Auto Add On Paste",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "WatchlistSettingsModel"
+      },
+      "WatchlistStateResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchlistItemModel"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/WatchlistFolderModel"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
+          "streamers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Streamers"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/WatchlistSettingsModel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "folders",
+          "streamers",
+          "settings"
+        ],
+        "title": "WatchlistStateResponse"
+      },
+      "WatchlistStreamerCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "WatchlistStreamerCreateRequest"
+      },
+      "WatchlistStreamerRenameRequest": {
+        "properties": {
+          "old_name": {
+            "type": "string",
+            "title": "Old Name",
+            "default": ""
+          },
+          "new_name": {
+            "type": "string",
+            "title": "New Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "WatchlistStreamerRenameRequest"
+      }
+    }
+  }
+}

@@ -28,6 +28,7 @@ from .config import (
     get_disk_space_info,
     resolve_streamer_save_dir,
 )
+from .db import AppStateDB, resolve_db_path
 from .events import EventBus
 from .utils import (
     DEFAULT_MUTED_RANGES_FILE,
@@ -36,7 +37,6 @@ from .utils import (
     USER_AGENT,
     WINDOWS_FORBIDDEN_RE,
     MutedRangesStore,
-    atomic_write_json,
     muted_ranges_store,
 )
 from .vod_probe import (
@@ -144,6 +144,8 @@ def save_video_muted_ranges(
     video_path: Path,
     muted_ranges: List[List[float]],
     store_path: Path = MUTED_RANGES_FILE,
+    *,
+    db_path: Optional[Path] = None,
 ) -> None:
     """Persist copyright-muted [start, end] intervals for a downloaded VOD MP4."""
     if not muted_ranges:
@@ -155,8 +157,8 @@ def save_video_muted_ranges(
     target_path = Path(store_path)
     store = (
         muted_ranges_store
-        if target_path.resolve() == DEFAULT_MUTED_RANGES_FILE.resolve()
-        else MutedRangesStore(target_path)
+        if db_path is None and target_path.resolve() == DEFAULT_MUTED_RANGES_FILE.resolve()
+        else MutedRangesStore(target_path, db_path=db_path)
     )
     store.save_ranges(rel_key, muted_ranges)
 
@@ -228,6 +230,7 @@ class VodRecoveryService:
         on_log: Optional[Callable[[str], None]] = None,
         queue_state_path: Path = VOD_QUEUE_STATE_FILE,
         muted_ranges_path: Path = MUTED_RANGES_FILE,
+        db_path: Optional[Path] = None,
     ) -> None:
         self._config = config_store
         self._bus = event_bus
@@ -235,6 +238,8 @@ class VodRecoveryService:
         self._on_log = on_log
         self._queue_state_path = Path(queue_state_path)
         self._muted_ranges_path = Path(muted_ranges_path)
+        self._db = AppStateDB(resolve_db_path(self._queue_state_path, db_path))
+        self._db_path = self._db.db_path
 
         self._lock = threading.Lock()
         self._cards: Dict[str, VodCard] = {}
@@ -314,27 +319,82 @@ class VodRecoveryService:
     def _persist_jobs_locked(self) -> None:
         self._prune_jobs_locked()
         try:
-            payload = {
-                "order": list(self._job_order),
-                "jobs": [self._jobs[jid].to_dict() for jid in self._job_order if jid in self._jobs],
-            }
-            atomic_write_json(self._queue_state_path, payload, indent=2)
+            rows = []
+            for idx, jid in enumerate(self._job_order):
+                job = self._jobs.get(jid)
+                if job is None:
+                    continue
+                payload = job.to_dict()
+                rows.append((
+                    job.id,
+                    idx,
+                    job.status,
+                    json.dumps(payload, ensure_ascii=False),
+                    float(job.updated_at or job.created_at or time.time()),
+                ))
+            with self._db.transaction() as conn:
+                conn.execute("DELETE FROM vod_jobs")
+                if rows:
+                    conn.executemany(
+                        "INSERT INTO vod_jobs(id, sort_idx, status, payload_json, updated_at) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        rows,
+                    )
         except Exception as exc:
-            logger.warning("Failed to persist VOD queue state to %s: %s", self._queue_state_path, exc)
+            logger.warning("Failed to persist VOD queue state to SQLite: %s", exc)
 
-    def _load_persisted_jobs(self) -> None:
-        if not self._queue_state_path.exists():
-            return
-        try:
-            raw = json.loads(self._queue_state_path.read_text(encoding="utf-8"))
-            if not isinstance(raw, dict):
+    def _migrate_legacy_json(self) -> None:
+        def _importer(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
                 return
-            raw_jobs = raw.get("jobs") or []
-            resumed_cnt = 0
+            raw_jobs = parsed.get("jobs") or []
+            conn.execute("DELETE FROM vod_jobs")
+            idx = 0
             for item in raw_jobs:
                 if not isinstance(item, dict) or not item.get("id") or not item.get("m3u8_url"):
                     continue
-                valid_fields = {f.name for f in DownloadJob.__dataclass_fields__.values()}
+                conn.execute(
+                    "INSERT INTO vod_jobs(id, sort_idx, status, payload_json, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        str(item["id"]),
+                        idx,
+                        str(item.get("status") or "queued"),
+                        json.dumps(item, ensure_ascii=False),
+                        float(item.get("updated_at") or item.get("created_at") or time.time()),
+                    ),
+                )
+                idx += 1
+
+        def _verifier(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            raw_jobs = parsed.get("jobs") or []
+            expected = sum(1 for it in raw_jobs if isinstance(it, dict) and it.get("id") and it.get("m3u8_url"))
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM vod_jobs").fetchone()
+            if row is None or int(row["cnt"]) < expected:
+                raise RuntimeError("VodRecoveryService SQLite migration integrity check failed")
+
+        self._db.migrate_json_if_needed("vod_queue", self._queue_state_path, _importer, _verifier)
+
+    def _load_persisted_jobs(self) -> None:
+        self._migrate_legacy_json()
+        try:
+            with self._db.read() as conn:
+                rows = conn.execute(
+                    "SELECT payload_json FROM vod_jobs ORDER BY sort_idx ASC"
+                ).fetchall()
+            if not rows:
+                return
+            resumed_cnt = 0
+            valid_fields = {f.name for f in DownloadJob.__dataclass_fields__.values()}
+            for row in rows:
+                try:
+                    item = json.loads(row["payload_json"])
+                except Exception:
+                    continue
+                if not isinstance(item, dict) or not item.get("id") or not item.get("m3u8_url"):
+                    continue
                 filtered = {k: v for k, v in item.items() if k in valid_fields}
                 job = DownloadJob(**filtered)
                 if job.status in ACTIVE_JOB_STATUSES:
@@ -349,7 +409,7 @@ class VodRecoveryService:
             if resumed_cnt > 0:
                 self._log(f"[VOD 이어받기] 이전 대기열 {resumed_cnt}건 자동 재개 준비")
         except Exception as exc:
-            logger.warning("Failed to load persisted VOD queue from %s: %s", self._queue_state_path, exc)
+            logger.warning("Failed to load persisted VOD queue from SQLite: %s", exc)
 
     def _log(self, msg: str) -> None:
         if self._on_log:
@@ -743,6 +803,23 @@ class VodRecoveryService:
             self._persist_jobs_locked()
         self._bus.emit("vod_job_removed", {"id": job_id})
         return True
+
+    def clear_finished_jobs(self) -> int:
+        removed_ids: List[str] = []
+        with self._lock:
+            for jid in list(self._job_order):
+                job = self._jobs.get(jid)
+                if job and job.status in FINISHED_JOB_STATUSES:
+                    removed_ids.append(jid)
+                    self._jobs.pop(jid, None)
+                    self._cancel_flags.pop(jid, None)
+            if removed_ids:
+                removed_set = set(removed_ids)
+                self._job_order = [jid for jid in self._job_order if jid not in removed_set]
+                self._persist_jobs_locked()
+        for jid in removed_ids:
+            self._bus.emit("vod_job_removed", {"id": jid})
+        return len(removed_ids)
 
     def notify_settings_changed(self) -> None:
         self._wake_event.set()
@@ -1164,6 +1241,7 @@ class VodRecoveryService:
                     out_path,
                     muted_ranges,
                     store_path=self._muted_ranges_path,
+                    db_path=self._db_path,
                 )
 
             final_size = out_path.stat().st_size

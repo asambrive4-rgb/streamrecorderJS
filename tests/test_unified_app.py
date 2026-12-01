@@ -33,7 +33,6 @@ from app.vod_service import (
     analyze_media_playlist,
     check_disk_warning,
     compute_cdn_key,
-    compute_merged_muted_ranges,
     derive_muted_fallbacks,
     derive_unmute_candidates,
     parse_sullygnome_links,
@@ -43,14 +42,19 @@ from app.vod_service import (
 
 class TestConfigPreservationAndPaths(unittest.TestCase):
     def test_existing_config_json_is_preserved_and_compatible(self) -> None:
-        self.assertTrue(CONFIG_PATH.exists(), "Existing config.json must be preserved")
-        raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        backup_cfg = CONFIG_PATH.parent / ".legacy_json_backup" / "config.json"
+        source_cfg = CONFIG_PATH if CONFIG_PATH.exists() else backup_cfg
+        self.assertTrue(source_cfg.exists(), "Legacy config.json (active or backed up) must exist for migration test")
+        raw = json.loads(source_cfg.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(raw.get("streamers") or []), 1)
 
         with tempfile.TemporaryDirectory() as td:
             copied = Path(td) / "config.json"
-            copied.write_text(CONFIG_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+            copied.write_text(source_cfg.read_text(encoding="utf-8"), encoding="utf-8")
             store = ConfigStore(config_path=copied)
+            self.assertFalse(copied.exists(), "Legacy config.json should be moved after migration")
+            self.assertTrue((Path(td) / ".legacy_json_backup" / "config.json").is_file())
+            self.assertTrue((Path(td) / "app_state.db").is_file())
             cfg = store.get_all()
             self.assertEqual(len(cfg["streamers"]), len(raw["streamers"]))
             self.assertEqual(cfg["vod_max_concurrent"], 1)
@@ -225,20 +229,19 @@ class TestUnifiedServerAndEndToEndWorkflows(unittest.TestCase):
 
             try:
                 with httpx.Client(timeout=15.0) as client:
-                    # 1. Static UI & Boundary Conditions (4 tabs, Toss theme, NO embedded <video> player in recorder, NO scheduler)
+                    # 1. Static UI (Vite-built React SPA bundle + assets)
                     r_html = client.get(f"{base}/")
                     self.assertEqual(r_html.status_code, 200)
                     html = r_html.text
-                    self.assertIn("라이브 녹화", html)
-                    self.assertIn("VOD 복구", html)
-                    self.assertIn("보관함 · MP4", html)
-                    self.assertIn("설정", html)
-                    self.assertIn("서버 영상 보관함", html)
+                    self.assertIn("트위치 통합 레코더", html)
+                    self.assertIn('id="root"', html)
                     self.assertNotIn("<video", html.lower())
-                    self.assertNotIn("예약 녹화", html)
 
-                    self.assertEqual(client.get(f"{base}/styles.css").status_code, 200)
-                    self.assertEqual(client.get(f"{base}/app.js").status_code, 200)
+                    import re as _re
+                    asset_matches = _re.findall(r'(?:src|href)="(/assets/[^"]+)"', html)
+                    self.assertGreaterEqual(len(asset_matches), 2)
+                    for asset_path in asset_matches:
+                        self.assertEqual(client.get(f"{base}{asset_path}").status_code, 200)
 
                     # 2. Health & State Snapshot
                     r_health = client.get(f"{base}/api/health")
@@ -379,6 +382,13 @@ class TestUnifiedServerAndEndToEndWorkflows(unittest.TestCase):
                     r_m_stop = client.post(f"{base}/api/media-server/stop")
                     self.assertEqual(r_m_stop.status_code, 200)
                     self.assertFalse(r_m_stop.json()["running"])
+
+                    # 8. Clear finished VOD jobs removes completed/failed/cancelled jobs while keeping active/queued jobs
+                    r_clear_vod = client.post(f"{base}/api/vod/downloads/clear-finished")
+                    self.assertEqual(r_clear_vod.status_code, 200)
+                    self.assertTrue(r_clear_vod.json()["ok"])
+                    self.assertGreaterEqual(r_clear_vod.json()["removed"], 1)
+                    self.assertIsNone(ctx.vod.get_job(job_id))
             finally:
                 ctx.shutdown()
                 srv.shutdown()
@@ -521,11 +531,15 @@ class TestUnifiedServerAndEndToEndWorkflows(unittest.TestCase):
             base = info["pc_url"]
             try:
                 with httpx.Client(timeout=10.0) as client:
-                    # Static assets served with no-store to prevent stale mobile cache
-                    r_js = client.get(f"{base}/app.js")
-                    self.assertEqual(r_js.status_code, 200)
-                    self.assertEqual(r_js.headers.get("cache-control"), "no-store")
-                    self.assertNotIn("pointer: coarse", r_js.text)
+                    # Static HTML served with no-store to prevent stale mobile cache; built assets load 200 OK
+                    r_idx = client.get(f"{base}/")
+                    self.assertEqual(r_idx.status_code, 200)
+                    self.assertEqual(r_idx.headers.get("cache-control"), "no-store")
+                    self.assertIn('id="root"', r_idx.text)
+                    import re as _re
+                    for asset_path in _re.findall(r'(?:src|href)="(/assets/[^"]+)"', r_idx.text):
+                        r_asset = client.get(f"{base}{asset_path}")
+                        self.assertEqual(r_asset.status_code, 200)
 
                     vids = client.get(f"{base}/api/library").json()["videos"]
                     self.assertEqual(len(vids), 1)

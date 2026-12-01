@@ -7,16 +7,15 @@ from __future__ import annotations
 
 import json
 import logging
-import mimetypes
 import os
 import re
-import sys
 import tempfile
 import threading
-from http import HTTPStatus
-from http.server import ThreadingHTTPServer
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from .db import AppStateDB, resolve_db_path
 
 logger = logging.getLogger("streamrecorderJS.utils")
 
@@ -92,37 +91,64 @@ def _get_lock_for_path(path: Path) -> threading.Lock:
 
 
 class MutedRangesStore:
-    """Thread-safe store for `media_muted_ranges.json` shared across services.
+    """Thread-safe SQLite-backed store for muted timestamp intervals shared across services.
 
-    Instances targeting the same resolved file path automatically share the exact
-    same `threading.Lock` via an internal per-path registry so VOD downloads and
-    media deletion/scans never race.
+    Instances targeting the same resolved legacy path / DB path share the exact
+    same `threading.RLock` and SQLite WAL database so VOD downloads and media
+    deletion/scans stay strongly consistent without stale in-memory caches.
     """
 
-    def __init__(self, path: str | Path = DEFAULT_MUTED_RANGES_FILE) -> None:
+    def __init__(self, path: str | Path = DEFAULT_MUTED_RANGES_FILE, *, db_path: Optional[Path] = None) -> None:
         self._path = Path(path)
+        self._db_path_override = Path(db_path).resolve() if db_path is not None else None
         self._lock = _get_lock_for_path(self._path)
 
     @property
     def path(self) -> Path:
         return self._path
 
+    def _get_db(self) -> AppStateDB:
+        db = AppStateDB(resolve_db_path(self._path, self._db_path_override))
+
+        def _importer(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            now = time.time()
+            for k, v in parsed.items():
+                if isinstance(v, list):
+                    conn.execute(
+                        "INSERT OR REPLACE INTO media_muted_ranges(video_key, ranges_json, updated_at) VALUES (?, ?, ?)",
+                        (str(k), json.dumps(v, ensure_ascii=False), now),
+                    )
+
+        def _verifier(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            expected = sum(1 for v in parsed.values() if isinstance(v, list))
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM media_muted_ranges").fetchone()
+            if row is None or int(row["cnt"]) < expected:
+                raise RuntimeError("MutedRangesStore SQLite migration integrity check failed")
+
+        db.migrate_json_if_needed("muted_ranges", self._path, _importer, _verifier)
+        return db
+
     def _read_unlocked(self) -> Dict[str, List[List[float]]]:
-        if not self._path.exists():
-            return {}
         try:
-            raw = json.loads(self._path.read_text(encoding="utf-8"))
+            db = self._get_db()
+            with db.read() as conn:
+                rows = conn.execute("SELECT video_key, ranges_json FROM media_muted_ranges").fetchall()
+            cleaned: Dict[str, List[List[float]]] = {}
+            for row in rows:
+                try:
+                    parsed = json.loads(row["ranges_json"])
+                    if isinstance(parsed, list):
+                        cleaned[str(row["video_key"])] = parsed
+                except Exception:
+                    pass
+            return cleaned
         except Exception as exc:
-            logger.warning("Failed to load muted ranges from %s: %s", self._path, exc)
+            logger.warning("Failed to load muted ranges from SQLite (%s): %s", self._path, exc)
             return {}
-        if not isinstance(raw, dict):
-            logger.warning("Ignoring non-dict muted ranges file %s", self._path)
-            return {}
-        cleaned: Dict[str, List[List[float]]] = {}
-        for k, v in raw.items():
-            if isinstance(v, list):
-                cleaned[str(k)] = v
-        return cleaned
 
     def load_all(self) -> Dict[str, List[List[float]]]:
         """Return a mapping of relative video keys to `[[start, end], ...]` intervals."""
@@ -135,150 +161,42 @@ class MutedRangesStore:
             return
         with self._lock:
             try:
-                data = self._read_unlocked()
-                data[video_key] = ranges
-                atomic_write_json(self._path, data, indent=2)
+                db = self._get_db()
+                now = time.time()
+                with db.transaction() as conn:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO media_muted_ranges(video_key, ranges_json, updated_at) VALUES (?, ?, ?)",
+                        (str(video_key), json.dumps(ranges, ensure_ascii=False), now),
+                    )
             except Exception as exc:
-                logger.warning("Failed to save muted ranges for %s to %s: %s", video_key, self._path, exc)
+                logger.warning("Failed to save muted ranges for %s: %s", video_key, exc)
 
     def delete_ranges(self, video_key: str) -> bool:
         """Remove `video_key` from the store if present. Returns True if removed."""
         if not video_key:
             return False
         with self._lock:
-            if not self._path.exists():
-                return False
             try:
-                data = self._read_unlocked()
-                if video_key not in data:
-                    return False
-                data.pop(video_key, None)
-                atomic_write_json(self._path, data, indent=2)
-                return True
+                db = self._get_db()
+                with db.transaction() as conn:
+                    cur = conn.execute(
+                        "DELETE FROM media_muted_ranges WHERE video_key = ?",
+                        (str(video_key),),
+                    )
+                    return cur.rowcount > 0
             except Exception as exc:
-                logger.warning("Failed to delete muted ranges for %s from %s: %s", video_key, self._path, exc)
+                logger.warning("Failed to delete muted ranges for %s: %s", video_key, exc)
                 return False
 
 
 muted_ranges_store = MutedRangesStore(DEFAULT_MUTED_RANGES_FILE)
 
 
-class ReusableThreadingHTTPServer(ThreadingHTTPServer):
-    """ThreadingHTTPServer preserving single-instance bind semantics on Windows."""
-
-    allow_reuse_address = sys.platform != "win32"
-    daemon_threads = True
-
-
-class JsonStaticHandlerMixin:
-    """Shared JSON, byte-response, and static file helpers for HTTP request handlers."""
-
-    static_root: Optional[Path] = None
-    static_cache_control: str = "no-cache"
-    default_json_headers: Dict[str, str] = {"Cache-Control": "no-store"}
-
-    def _send_bytes(
-        self,
-        status: int,
-        body: bytes,
-        content_type: str,
-        extra_headers: Optional[Dict[str, str]] = None,
-        head_only: bool = False,
-    ) -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        if extra_headers:
-            for k, v in extra_headers.items():
-                self.send_header(k, v)
-        self.end_headers()
-        if not head_only and body:
-            try:
-                self.wfile.write(body)
-            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
-                self.close_connection = True
-
-    def _send_json(
-        self,
-        status: int,
-        payload: Any,
-        extra_headers: Optional[Dict[str, str]] = None,
-        head_only: bool = False,
-    ) -> None:
-        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        headers = dict(self.default_json_headers)
-        if extra_headers:
-            headers.update(extra_headers)
-        self._send_bytes(
-            status,
-            raw,
-            "application/json; charset=utf-8",
-            headers,
-            head_only=head_only,
-        )
-
-    def _read_json(self, max_bytes: int = 2 * 1024 * 1024) -> Dict[str, Any]:
-        length = int(self.headers.get("Content-Length") or 0)
-        if length <= 0:
-            return {}
-        if length > max_bytes:
-            raise ValueError("요청 본문이 너무 큽니다.")
-        raw = self.rfile.read(length)
-        data = json.loads(raw.decode("utf-8"))
-        if not isinstance(data, dict):
-            raise ValueError("JSON 객체 형식이 필요합니다.")
-        return data
-
-    def _serve_static(
-        self,
-        rel_path: str,
-        *,
-        static_root: Optional[Path] = None,
-        cache_control: Optional[str] = None,
-        head_only: bool = False,
-    ) -> None:
-        base_dir = Path(static_root) if static_root is not None else self.static_root
-        if base_dir is None:
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "Static root not configured"}, head_only=head_only)
-            return
-        clean = rel_path.lstrip("/") or "index.html"
-        root = base_dir.resolve()
-        target = (root / clean).resolve()
-        try:
-            target.relative_to(root)
-        except ValueError:
-            self._send_json(HTTPStatus.FORBIDDEN, {"error": "접근할 수 없는 경로입니다."}, head_only=head_only)
-            return
-        if not target.is_file():
-            self._send_json(HTTPStatus.NOT_FOUND, {"error": "파일을 찾을 수 없습니다."}, head_only=head_only)
-            return
-        ext = target.suffix.lower()
-        mime_map = {
-            ".html": "text/html; charset=utf-8",
-            ".css": "text/css; charset=utf-8",
-            ".js": "application/javascript; charset=utf-8",
-            ".svg": "image/svg+xml",
-            ".png": "image/png",
-            ".ico": "image/x-icon",
-        }
-        ctype = mime_map.get(ext) or (mimetypes.guess_type(str(target))[0] or "application/octet-stream")
-        cc = cache_control if cache_control is not None else self.static_cache_control
-        self._send_bytes(
-            HTTPStatus.OK,
-            target.read_bytes(),
-            ctype,
-            {"Cache-Control": cc},
-            head_only=head_only,
-        )
-
-
 __all__ = [
     "DEFAULT_MUTED_RANGES_FILE",
     "FILENAME_REC_RE",
     "FILENAME_VOD_RE",
-    "JsonStaticHandlerMixin",
     "MutedRangesStore",
-    "ReusableThreadingHTTPServer",
     "TWITCH_GQL_URL",
     "TWITCH_PUBLIC_CLIENT_ID",
     "USER_AGENT",

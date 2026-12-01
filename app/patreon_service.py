@@ -6,7 +6,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import re
 import shutil
 import subprocess
@@ -30,14 +29,15 @@ from .config import (
     find_yt_dlp_exe,
     get_disk_space_info,
 )
+from .db import AppStateDB, resolve_db_path
 from .events import EventBus
 from .patreon_auth import (
-    BROWSER_CANDIDATES,
+    BROWSER_CANDIDATES as BROWSER_CANDIDATES,
     DEFAULT_AUTH_MESSAGE,
     _find_free_local_port,
     build_browser_login_command,
     cdp_fetch_cookies,
-    clear_chromium_cache,
+    clear_chromium_cache as clear_chromium_cache,
     discover_cdp_ws_url,
     extract_manual_session_id,
     find_chromium_browser_exe,
@@ -48,7 +48,7 @@ from .patreon_auth import (
     write_netscape_cookies,
     write_raw_netscape_cookies_text,
 )
-from .utils import USER_AGENT, WINDOWS_FORBIDDEN_RE, atomic_write_json
+from .utils import WINDOWS_FORBIDDEN_RE
 
 logger = logging.getLogger("streamrecorderJS.patreon")
 
@@ -333,6 +333,7 @@ class PatreonDownloadService:
         on_log: Optional[Callable[[str], None]] = None,
         state_base_dir: Optional[Path] = None,
         start_worker: bool = True,
+        db_path: Optional[Path] = None,
     ) -> None:
         self._config = config_store
         self._bus = event_bus
@@ -341,6 +342,7 @@ class PatreonDownloadService:
 
         base = Path(state_base_dir) if state_base_dir else PROJECT_ROOT
         self._state_path = base / "patreon_queue_state.json"
+        self._db = AppStateDB(resolve_db_path(self._state_path, db_path))
         self._archive_path = base / ".patreon_archive.txt"
         self._cookies_path = base / ".patreon_cookies.txt"
         self._auth_meta_path = base / ".patreon_auth_meta.json"
@@ -424,14 +426,79 @@ class PatreonDownloadService:
             self._cancelled_ids.discard(jid)
         return removed_ids
 
-    def _load_state(self) -> None:
-        if not self._state_path.is_file():
-            return
-        try:
-            raw = json.loads(self._state_path.read_text(encoding="utf-8"))
-            if not isinstance(raw, dict):
+    def _migrate_legacy_json(self) -> None:
+        def _importer(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
                 return
-            for item in raw.get("jobs") or []:
+            conn.execute("DELETE FROM patreon_jobs")
+            idx = 0
+            for item in parsed.get("jobs") or []:
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                conn.execute(
+                    "INSERT INTO patreon_jobs(id, sort_idx, status, payload_json, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        str(item["id"]),
+                        idx,
+                        str(item.get("status") or "queued"),
+                        json.dumps(item, ensure_ascii=False),
+                        float(item.get("updated_at") or item.get("created_at") or time.time()),
+                    ),
+                )
+                idx += 1
+            creators = parsed.get("recent_creators")
+            if isinstance(creators, dict):
+                conn.execute("DELETE FROM patreon_creators")
+                for ck, cv in creators.items():
+                    if not isinstance(cv, dict):
+                        continue
+                    conn.execute(
+                        "INSERT INTO patreon_creators(key, name, folder, video_count, last_title, last_downloaded_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        (
+                            str(cv.get("key") or ck),
+                            str(cv.get("name") or ck),
+                            str(cv.get("folder") or ""),
+                            int(cv.get("video_count") or 0),
+                            str(cv.get("last_title") or ""),
+                            float(cv.get("last_downloaded_at") or 0.0),
+                        ),
+                    )
+
+        def _verifier(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            expected_j = sum(1 for it in (parsed.get("jobs") or []) if isinstance(it, dict) and it.get("id"))
+            row_j = conn.execute("SELECT COUNT(*) AS cnt FROM patreon_jobs").fetchone()
+            if row_j is None or int(row_j["cnt"]) < expected_j:
+                raise RuntimeError("PatreonDownloadService jobs SQLite migration failed")
+            creators = parsed.get("recent_creators")
+            if isinstance(creators, dict):
+                expected_c = sum(1 for cv in creators.values() if isinstance(cv, dict))
+                row_c = conn.execute("SELECT COUNT(*) AS cnt FROM patreon_creators").fetchone()
+                if row_c is None or int(row_c["cnt"]) < expected_c:
+                    raise RuntimeError("PatreonDownloadService creators SQLite migration failed")
+
+        self._db.migrate_json_if_needed("patreon_queue", self._state_path, _importer, _verifier)
+
+    def _load_state(self) -> None:
+        self._migrate_legacy_json()
+        try:
+            with self._db.read() as conn:
+                job_rows = conn.execute(
+                    "SELECT payload_json FROM patreon_jobs ORDER BY sort_idx ASC"
+                ).fetchall()
+                creator_rows = conn.execute(
+                    "SELECT key, name, folder, video_count, last_title, last_downloaded_at FROM patreon_creators"
+                ).fetchall()
+
+            valid_fields = {f for f in PatreonJob.__dataclass_fields__}
+            for row in job_rows:
+                try:
+                    item = json.loads(row["payload_json"])
+                except Exception:
+                    continue
                 if not isinstance(item, dict) or not item.get("id"):
                     continue
                 st = str(item.get("status") or "queued")
@@ -439,26 +506,65 @@ class PatreonDownloadService:
                 if st in ("preparing", "downloading", "muxing"):
                     st = "cancelled"
                     item["phase_message"] = "이전 실행 종료로 중단됨 (재시도 가능)"
-                valid_fields = {f for f in PatreonJob.__dataclass_fields__}
                 filtered = {k: v for k, v in item.items() if k in valid_fields}
                 filtered["status"] = st
                 self._jobs.append(PatreonJob(**filtered))
             self._prune_finished_jobs_locked()
-            creators = raw.get("recent_creators")
-            if isinstance(creators, dict):
-                self._recent_creators = creators
+
+            for cr in creator_rows:
+                k = str(cr["key"])
+                self._recent_creators[k] = {
+                    "key": k,
+                    "name": str(cr["name"]),
+                    "folder": str(cr["folder"]),
+                    "video_count": int(cr["video_count"]),
+                    "last_title": str(cr["last_title"]),
+                    "last_downloaded_at": float(cr["last_downloaded_at"]),
+                }
         except Exception as exc:
-            logger.warning("Failed to load Patreon queue state from %s: %s", self._state_path, exc)
+            logger.warning("Failed to load Patreon queue state from SQLite: %s", exc)
 
     def _save_state_locked(self) -> None:
         try:
-            payload = {
-                "jobs": [j.to_dict() for j in self._jobs],
-                "recent_creators": self._recent_creators,
-            }
-            atomic_write_json(self._state_path, payload, indent=2)
+            job_rows = [
+                (
+                    j.id,
+                    idx,
+                    j.status,
+                    json.dumps(j.to_dict(), ensure_ascii=False),
+                    float(j.updated_at or j.created_at or time.time()),
+                )
+                for idx, j in enumerate(self._jobs)
+            ]
+            creator_rows = [
+                (
+                    str(cv.get("key") or ck),
+                    str(cv.get("name") or ck),
+                    str(cv.get("folder") or ""),
+                    int(cv.get("video_count") or 0),
+                    str(cv.get("last_title") or ""),
+                    float(cv.get("last_downloaded_at") or 0.0),
+                )
+                for ck, cv in self._recent_creators.items()
+                if isinstance(cv, dict)
+            ]
+            with self._db.transaction() as conn:
+                conn.execute("DELETE FROM patreon_jobs")
+                if job_rows:
+                    conn.executemany(
+                        "INSERT INTO patreon_jobs(id, sort_idx, status, payload_json, updated_at) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        job_rows,
+                    )
+                conn.execute("DELETE FROM patreon_creators")
+                if creator_rows:
+                    conn.executemany(
+                        "INSERT INTO patreon_creators(key, name, folder, video_count, last_title, last_downloaded_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        creator_rows,
+                    )
         except Exception as exc:
-            logger.warning("Failed to save Patreon queue state to %s: %s", self._state_path, exc)
+            logger.warning("Failed to save Patreon queue state to SQLite: %s", exc)
 
     # ------------------------------------------------------------------
     # Authentication (One-Click Browser Login + Verify + Manual Fallback)

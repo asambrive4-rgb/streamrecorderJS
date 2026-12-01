@@ -203,8 +203,12 @@ class TestWatchlistHttpApi(unittest.TestCase):
         self.assertEqual(imp_res["imported"], 1)
         self.assertEqual(imp_res["total"], 2)
 
-        # 6. Persisted JSON file exists
-        self.assertTrue((self.base / "watchlist_state.json").is_file())
+        # 6. Persisted SQLite DB exists and contains both items
+        db_file = self.base / "app_state.db"
+        self.assertTrue(db_file.is_file())
+        with self.ctx.db.read() as conn:
+            cnt = conn.execute("SELECT COUNT(*) AS c FROM watchlist_items").fetchone()["c"]
+        self.assertEqual(cnt, 2)
 
     def test_system_restart_endpoint_triggers_callback(self) -> None:
         triggered = threading.Event()

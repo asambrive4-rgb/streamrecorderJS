@@ -205,11 +205,15 @@ class TestPatreonServiceAndServerIntegration(unittest.TestCase):
                 self.assertEqual(r_out.status_code, 200)
                 self.assertFalse(r_out.json()["auth"]["authenticated"])
 
-                # 9. Frontend HTML includes Patreon tab & settings
+                # 9. Frontend SPA bundle includes Patreon tab & API integration
                 html = requests.get(f"{base}/", timeout=5).text
-                self.assertIn('data-tab="patreon"', html)
-                self.assertIn('id="tab-patreon"', html)
-                self.assertIn('id="btnPatreonLogin"', html)
+                self.assertIn('id="root"', html)
+                import re as _re
+                js_match = _re.search(r'src="(/assets/[^"]+\.js)"', html)
+                self.assertIsNotNone(js_match)
+                js_body = requests.get(f"{base}{js_match.group(1)}", timeout=5).text
+                self.assertIn("Patreon", js_body)
+                self.assertIn("/api/patreon/auth/login", js_body)
             finally:
                 srv.shutdown()
                 srv.server_close()

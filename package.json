@@ -1,0 +1,13 @@
+{
+  "name": "streamrecorderjs-dev-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint:py": "python -m ruff check app server_app.py tests",
+    "lint:js": "npm --prefix frontend run lint && npm --prefix frontend run typecheck",
+    "lint": "npm run lint:py && npm run lint:js",
+    "gen:api": "npm --prefix frontend run gen:api",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:frontend": "npm --prefix frontend run test"
+  }
+}

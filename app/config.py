@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .utils import atomic_write_json
+from .db import AppStateDB, resolve_db_path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "config.json"
@@ -22,7 +22,7 @@ DEFAULT_RECORDINGS_DIR = PROJECT_ROOT / "recordings"
 PLUGINS_DIR = PROJECT_ROOT / "plugins"
 LOGS_DIR = PROJECT_ROOT / "logs"
 AVATAR_CACHE_DIR = PROJECT_ROOT / ".avatar_cache"
-WEBAPP_DIR = PROJECT_ROOT / "webapp"
+WEBAPP_DIR = PROJECT_ROOT / "frontend" / "dist" / "webapp"
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -289,23 +289,48 @@ def open_with_default_app(target_path: str | Path) -> tuple[bool, str]:
 
 
 class ConfigStore:
-    """Thread-safe, backward-compatible store for streamrecorderJS `config.json`."""
+    """Thread-safe SQLite-backed store for streamrecorderJS configuration."""
 
-    def __init__(self, config_path: Path = CONFIG_PATH) -> None:
+    def __init__(self, config_path: Path = CONFIG_PATH, *, db_path: Optional[Path] = None) -> None:
         self._path = Path(config_path)
+        self._db = AppStateDB(resolve_db_path(self._path, db_path))
         self._lock = threading.Lock()
         self._data: Dict[str, Any] = self._load()
 
+    def _migrate_legacy_json(self) -> None:
+        def _importer(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            now = time.time()
+            for k, v in parsed.items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO app_config(key, value_json, updated_at) VALUES (?, ?, ?)",
+                    (str(k), json.dumps(v, ensure_ascii=False), now),
+                )
+
+        def _verifier(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            cnt_row = conn.execute("SELECT COUNT(*) AS cnt FROM app_config").fetchone()
+            if cnt_row is None or int(cnt_row["cnt"]) < len(parsed):
+                raise RuntimeError("ConfigStore SQLite migration integrity check failed")
+
+        self._db.migrate_json_if_needed("config", self._path, _importer, _verifier)
+
     def _load(self) -> Dict[str, Any]:
+        self._migrate_legacy_json()
         merged = dict(DEFAULT_CONFIG)
         merged["streamers"] = []
-        if self._path.exists():
-            try:
-                raw = json.loads(self._path.read_text(encoding="utf-8"))
-                if isinstance(raw, dict):
-                    merged.update(raw)
-            except Exception:
-                pass
+        try:
+            with self._db.read() as conn:
+                rows = conn.execute("SELECT key, value_json FROM app_config").fetchall()
+                for row in rows:
+                    try:
+                        merged[str(row["key"])] = json.loads(row["value_json"])
+                    except Exception:
+                        pass
+        except Exception:
+            pass
 
         # Sanitize and clamp unified settings while preserving legacy keys
         streamers = merged.get("streamers")
@@ -359,7 +384,17 @@ class ConfigStore:
         return merged
 
     def _save_locked(self) -> None:
-        atomic_write_json(self._path, self._data, indent=2)
+        now = time.time()
+        with self._db.transaction() as conn:
+            conn.execute("DELETE FROM app_config")
+            rows = [
+                (str(k), json.dumps(v, ensure_ascii=False), now)
+                for k, v in self._data.items()
+            ]
+            conn.executemany(
+                "INSERT INTO app_config(key, value_json, updated_at) VALUES (?, ?, ?)",
+                rows,
+            )
 
     def get_all(self) -> Dict[str, Any]:
         with self._lock:

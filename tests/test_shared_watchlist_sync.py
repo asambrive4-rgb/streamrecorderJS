@@ -573,24 +573,24 @@ class TestLocalMediaResolutionAndSecurity(_DualServerTestBase):
             self.assertFalse(r_trav.json()["streamable"])
 
     def test_shared_static_assets_and_security_boundaries(self) -> None:
-        expected_shared = {
-            "/shared/watchlist_component.js": ("javascript", (PROJECT_ROOT / "shared_web" / "watchlist_component.js").read_bytes()),
-            "/shared/watchlist.css": ("text/css", (PROJECT_ROOT / "shared_web" / "watchlist.css").read_bytes()),
-            "/shared/tab_hash.js": ("javascript", (PROJECT_ROOT / "shared_web" / "tab_hash.js").read_bytes()),
-        }
+        import re as _re
 
         with httpx.Client(timeout=5.0) as client:
             for port_name, base_url in (("recorder", self.rec_url), ("media", self.media_url)):
-                for path, (ctype_sub, expected_bytes) in expected_shared.items():
-                    with self.subTest(server=port_name, path=path):
-                        r = client.get(f"{base_url}{path}")
+                r_idx = client.get(f"{base_url}/")
+                self.assertEqual(r_idx.status_code, 200)
+                assets = _re.findall(r'(?:src|href)="(/assets/[^"]+)"', r_idx.text)
+                self.assertGreaterEqual(len(assets), 2)
+                for asset_path in assets:
+                    with self.subTest(server=port_name, path=asset_path):
+                        r = client.get(f"{base_url}{asset_path}")
                         self.assertEqual(r.status_code, 200)
-                        self.assertIn(ctype_sub, r.headers.get("content-type", ""))
-                        self.assertEqual(r.content, expected_bytes)
+                        expected_ctype = "text/css" if asset_path.endswith(".css") else "javascript"
+                        self.assertIn(expected_ctype, r.headers.get("content-type", ""))
 
-            # Raw path traversal checks on /shared/ (use http.client so '..' is not stripped client-side)
+            # Raw path traversal checks (use http.client so '..' is not stripped client-side)
             for port_name, port in (("recorder", self.rec_port), ("media", self.media_port)):
-                for trav_path in ("/shared/../config.json", "/shared/..%2fconfig.json"):
+                for trav_path in ("/assets/../config.json", "/assets/..%2fconfig.json", "/../config.json"):
                     with self.subTest(server=port_name, trav_path=trav_path):
                         status, _, _ = self._raw_get(port, trav_path)
                         self.assertIn(status, (403, 404))
@@ -605,7 +605,7 @@ class TestLocalMediaResolutionAndSecurity(_DualServerTestBase):
                 for fp in (ext_exe, ext_bat, ext_txt):
                     fp.write_text("blocked", encoding="utf-8")
 
-                with patch("app.watchlist_http.open_with_default_app", return_value=(True, "mock")) as mock_open:
+                with patch("app.api.routers.watchlist.open_with_default_app", return_value=(True, "mock")) as mock_open:
                     for base_url in (self.rec_url, self.media_url):
                         for blocked_path in ("../../config.json", str(ext_exe), str(ext_bat), str(ext_txt)):
                             r_blk = client.post(f"{base_url}/api/watchlist/open-local", json={"path": blocked_path})
@@ -628,26 +628,21 @@ class TestLocalMediaResolutionAndSecurity(_DualServerTestBase):
 
 class TestFrontendAssetSanity(unittest.TestCase):
     def test_webapp_index_html_contract(self) -> None:
-        html_text = (PROJECT_ROOT / "webapp" / "index.html").read_text(encoding="utf-8")
+        html_text = (PROJECT_ROOT / "frontend" / "dist" / "webapp" / "index.html").read_text(encoding="utf-8")
         dom = _DomInspector()
         dom.feed(html_text)
         dom.close()
 
+        self.assertIn("root", dom.elements_by_id)
+        self.assertIn("srjs_theme_mode", html_text)
         self.assertTrue(
-            any(lnk.get("rel") == "stylesheet" and lnk.get("href") == "/shared/watchlist.css" for lnk in dom.links),
-            "webapp/index.html must reference /shared/watchlist.css",
+            any(sc.get("type") == "module" and "/assets/" in sc.get("src", "") for sc in dom.scripts),
+            "built webapp index.html must load a Vite module bundle under /assets/",
         )
-        self.assertIn("watchlistMount", dom.elements_by_id)
-        self.assertIn("btnTopbarRefresh", dom.elements_by_id)
-        self.assertNotIn("btnTopbarRestart", dom.elements_by_id)
-        self.assertIn("serverPopover", dom.elements_by_id)
-        self.assertIn("btnPopRestart", dom.elements_by_id)
-        self.assertIn("serverPopover", dom.elements_by_id["btnPopRestart"]["ancestors"])
-        for removed_id in ("chkVodAutoEnqueue", "chkPatreonAutoEnqueue", "chkPatreonSkipDup", "chkPatreonEmbeds"):
-            self.assertNotIn(removed_id, dom.elements_by_id)
-        for settings_id in ("setVodAutoEnqueue", "setPatreonAutoEnqueue", "setWatchlistAutoAdd", "setPatreonSkipDup", "setPatreonEmbeds"):
-            self.assertIn(settings_id, dom.elements_by_id)
-            self.assertIn("tab-settings", dom.elements_by_id[settings_id]["ancestors"])
+        self.assertTrue(
+            any(lnk.get("rel") == "stylesheet" and "/assets/" in lnk.get("href", "") for lnk in dom.links),
+            "built webapp index.html must reference a Vite CSS bundle under /assets/",
+        )
 
     def test_auto_paste_settings_defaults_and_sync(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -666,24 +661,20 @@ class TestFrontendAssetSanity(unittest.TestCase):
                 ctx.shutdown()
 
     def test_media_web_index_html_contract(self) -> None:
-        html_text = (PROJECT_ROOT / "media_web" / "index.html").read_text(encoding="utf-8")
+        html_text = (PROJECT_ROOT / "frontend" / "dist" / "media" / "index.html").read_text(encoding="utf-8")
         dom = _DomInspector()
         dom.feed(html_text)
         dom.close()
 
+        self.assertIn("root", dom.elements_by_id)
         self.assertTrue(
-            any(lnk.get("rel") == "stylesheet" and lnk.get("href") == "/shared/watchlist.css" for lnk in dom.links),
-            "media_web/index.html must reference /shared/watchlist.css",
+            any(sc.get("type") == "module" and "/assets/" in sc.get("src", "") for sc in dom.scripts),
+            "built media index.html must load a Vite module bundle under /assets/",
         )
         self.assertTrue(
-            any(sc.get("type") == "module" and sc.get("src") == "/app.js" for sc in dom.scripts),
-            "media_web/index.html must load /app.js with type='module'",
+            any(lnk.get("rel") == "stylesheet" and "/assets/" in lnk.get("href", "") for lnk in dom.links),
+            "built media index.html must reference a Vite CSS bundle under /assets/",
         )
-        self.assertIn("archive", dom.media_tabs)
-        self.assertIn("watchlist", dom.media_tabs)
-        self.assertEqual(dom.media_tabs["archive"]["ancestors"], dom.media_tabs["watchlist"]["ancestors"])
-        self.assertNotIn("badgeMediaWatchlist", dom.elements_by_id)
-        self.assertIn("mediaWatchlistMount", dom.elements_by_id)
 
 
 if __name__ == "__main__":

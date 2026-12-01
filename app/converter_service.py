@@ -1,18 +1,20 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Unified Library Scanner & Lossless TS -> MP4 Converter (+faststart)."""
 
 from __future__ import annotations
 
 import datetime
+import hashlib
 import os
 import re
 import subprocess
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .config import CREATE_NO_WINDOW, ConfigStore, find_ffmpeg_exe
+from .config import CREATE_NO_WINDOW, PROJECT_ROOT, ConfigStore, find_ffmpeg_exe
 from .events import EventBus
 from .recording_service import format_bytes, seconds_to_hms
 from .utils import FILENAME_REC_RE, FILENAME_VOD_RE
@@ -205,6 +207,11 @@ class ConverterLibraryService:
                     "is_recording": is_rec,
                     "has_mp4": has_mp4,
                     "can_convert": ext == ".ts" and not is_rec,
+                    "can_delete": not is_rec,
+                    "thumb_url": (
+                        f"/api/library/thumb?p={urllib.parse.quote(rel_path, safe='')}&v={st.st_mtime_ns}"
+                        if ext == ".mp4" else ""
+                    ),
                 }
             )
 
@@ -223,6 +230,70 @@ class ConverterLibraryService:
             "streamers": streamers_summary,
             "files": files,
         }
+
+    def delete_file(self, rel_path: str) -> tuple[bool, str]:
+        target = self.resolve_safe_path(rel_path)
+        if not target or not target.is_file() or target.suffix.lower() not in (".ts", ".mp4"):
+            return False, "삭제할 파일을 찾을 수 없습니다."
+        if self._is_file_recording_cb and self._is_file_recording_cb(str(target)):
+            return False, "녹화 중인 파일은 삭제할 수 없습니다."
+        with self._lock:
+            cur = os.path.normcase(self._state.get("current_path") or "")
+            queued = {os.path.normcase(x) for x in self._queue}
+        norm = os.path.normcase(str(target))
+        if norm in queued or norm == cur:
+            return False, "변환 대기/진행 중인 파일은 삭제할 수 없습니다."
+        last_err: Optional[Exception] = None
+        for attempt in range(5):
+            try:
+                target.unlink()
+                last_err = None
+                break
+            except PermissionError as exc:
+                last_err = exc
+                time.sleep(0.15 * (attempt + 1))
+            except OSError as exc:
+                return False, f"파일 삭제 실패: {exc}"
+        if last_err is not None:
+            return False, "파일이 다른 프로그램에서 사용 중이어서 삭제할 수 없습니다."
+        self._bus.emit("library_changed", {})
+        return True, target.name
+
+    _thumb_sem = threading.Semaphore(2)
+
+    def get_thumbnail(self, rel_path: str) -> Optional[Path]:
+        target = self.resolve_safe_path(rel_path)
+        exe = self.ffmpeg_exe or find_ffmpeg_exe()
+        if not exe or not target or not target.is_file() or target.suffix.lower() != ".mp4":
+            return None
+        try:
+            st = target.stat()
+        except OSError:
+            return None
+        tdir = PROJECT_ROOT / ".media_cache" / "lib_thumbs"
+        tdir.mkdir(parents=True, exist_ok=True)
+        key = hashlib.sha1(f"{rel_path}|{st.st_size}|{st.st_mtime_ns}".encode("utf-8")).hexdigest()[:20]
+        out = tdir / f"{key}.jpg"
+        if out.is_file() and out.stat().st_size > 0:
+            return out
+        tmp = out.with_suffix(".tmp.jpg")
+        with self._thumb_sem:
+            if out.is_file() and out.stat().st_size > 0:
+                return out
+            for ss in (5.0, 1.0, 0.0):
+                try:
+                    res = subprocess.run(
+                        [exe, "-hide_banner", "-loglevel", "error", "-ss", f"{ss:.1f}", "-i", str(target),
+                         "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "5", "-y", str(tmp)],
+                        capture_output=True, timeout=20, creationflags=CREATE_NO_WINDOW,
+                    )
+                    if res.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 0:
+                        os.replace(tmp, out)
+                        return out
+                except Exception:
+                    pass
+            tmp.unlink(missing_ok=True)
+        return None
 
     def enqueue_files(self, abs_paths: List[str], *, force_overwrite: bool = False) -> tuple[int, str]:
         exe = self.ffmpeg_exe or find_ffmpeg_exe()

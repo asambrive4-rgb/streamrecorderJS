@@ -1,0 +1,264 @@
+import React, { useState } from "react";
+import { Pencil, Plus, X } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import type { WatchlistFolder } from "./watchlistHelpers";
+
+export function WatchlistChips({
+  totalCount,
+  streamerList,
+  streamerCounts,
+  unassignedStreamerCount,
+  activeStreamer,
+  onSelectStreamer,
+  onAddStreamer,
+  onRenameStreamer,
+  onDeleteStreamer,
+  onDropItemToStreamer,
+  folders,
+  folderCounts,
+  unassignedFolderCount,
+  activeFolder,
+  onSelectFolder,
+  onNewFolder,
+  onEditFolder,
+  onDeleteFolder,
+  onDropItemToFolder,
+}: {
+  totalCount: number;
+  streamerList: string[];
+  streamerCounts: Record<string, number>;
+  unassignedStreamerCount: number;
+  activeStreamer: string;
+  onSelectStreamer: (s: string) => void;
+  onAddStreamer: () => void;
+  onRenameStreamer: (name: string) => void;
+  onDeleteStreamer: (name: string) => void;
+  onDropItemToStreamer: (itemId: string, streamer: string) => void;
+  folders: WatchlistFolder[];
+  folderCounts: Record<string, number>;
+  unassignedFolderCount: number;
+  activeFolder: string;
+  onSelectFolder: (id: string) => void;
+  onNewFolder: () => void;
+  onEditFolder: (f: WatchlistFolder) => void;
+  onDeleteFolder: (f: WatchlistFolder) => void;
+  onDropItemToFolder: (itemId: string, folderId: string) => void;
+}) {
+  const [dragTarget, setDragTarget] = useState<string | null>(null);
+
+  const handleDragOver = (key: string, e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes("text/plain")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragTarget !== key) setDragTarget(key);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Streamer filter chips */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onSelectStreamer("all")}
+          className={cn(
+            "px-2.5 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+            activeStreamer === "all"
+              ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
+              : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
+          )}
+        >
+          <span>전체</span>
+          <span className="tabular text-[11px] opacity-80">{totalCount}</span>
+        </button>
+
+        {streamerList.map((s) => {
+          const dropKey = `s:${s}`;
+          return (
+            <div
+              key={s}
+              onDragOver={(e) => handleDragOver(dropKey, e)}
+              onDragLeave={() => setDragTarget(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragTarget(null);
+                const id = e.dataTransfer.getData("text/plain");
+                if (id) onDropItemToStreamer(id, s);
+              }}
+              className={cn(
+                "group inline-flex items-center rounded-full text-[12px] font-semibold border transition-all",
+                activeStreamer === s
+                  ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
+                  : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
+                dragTarget === dropKey && "ring-2 ring-[var(--accent)] scale-[1.03]",
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => onSelectStreamer(s)}
+                className="pl-2.5 pr-1.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>{s}</span>
+                <span className="tabular text-[11px] opacity-75">{streamerCounts[s] ?? 0}</span>
+              </button>
+              <span className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center pr-1.5 gap-0.5">
+                <button
+                  type="button"
+                  title="이름 수정"
+                  onClick={() => onRenameStreamer(s)}
+                  className="p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  title="스트리머 제거"
+                  onClick={() => onDeleteStreamer(s)}
+                  className="p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            </div>
+          );
+        })}
+
+        {unassignedStreamerCount > 0 && (
+          <button
+            type="button"
+            onDragOver={(e) => handleDragOver("s:__none__", e)}
+            onDragLeave={() => setDragTarget(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragTarget(null);
+              const id = e.dataTransfer.getData("text/plain");
+              if (id) onDropItemToStreamer(id, "");
+            }}
+            onClick={() => onSelectStreamer("__none__")}
+            className={cn(
+              "px-2.5 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+              activeStreamer === "__none__"
+                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
+                : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-tertiary)] hover:border-[var(--border-strong)]",
+              dragTarget === "s:__none__" && "ring-2 ring-[var(--accent)]",
+            )}
+          >
+            <span>미지정</span>
+            <span className="tabular text-[11px] opacity-80">{unassignedStreamerCount}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onAddStreamer}
+          className="px-2.5 py-1 rounded-full text-[12px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer inline-flex items-center gap-1"
+        >
+          <Plus className="w-3 h-3" />
+          추가
+        </button>
+      </div>
+
+      {/* Folder filter chips */}
+      {folders.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onSelectFolder("all")}
+            className={cn(
+              "px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors cursor-pointer",
+              activeFolder === "all"
+                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
+                : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
+            )}
+          >
+            전체 폴더
+          </button>
+          <button
+            type="button"
+            onDragOver={(e) => handleDragOver("f:__none__", e)}
+            onDragLeave={() => setDragTarget(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragTarget(null);
+              const id = e.dataTransfer.getData("text/plain");
+              if (id) onDropItemToFolder(id, "");
+            }}
+            onClick={() => onSelectFolder("__none__")}
+            className={cn(
+              "px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+              activeFolder === "__none__"
+                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
+                : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-tertiary)]",
+              dragTarget === "f:__none__" && "ring-2 ring-[var(--accent)]",
+            )}
+          >
+            <span>미분류</span>
+            <span className="tabular text-[11px] opacity-80">{unassignedFolderCount}</span>
+          </button>
+
+          {folders.map((f) => {
+            const dropKey = `f:${f.id}`;
+            return (
+              <div
+                key={f.id}
+                onDragOver={(e) => handleDragOver(dropKey, e)}
+                onDragLeave={() => setDragTarget(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragTarget(null);
+                  const id = e.dataTransfer.getData("text/plain");
+                  if (id) onDropItemToFolder(id, f.id);
+                }}
+                className={cn(
+                  "group inline-flex items-center rounded-full text-[11.5px] font-semibold border transition-all",
+                  activeFolder === f.id
+                    ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
+                    : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
+                  dragTarget === dropKey && "ring-2 ring-[var(--accent)] scale-[1.03]",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectFolder(f.id)}
+                  className="pl-2.5 pr-1.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: f.color || "#6B8EF2" }}
+                  />
+                  <span>{f.name}</span>
+                  <span className="tabular text-[11px] opacity-75">{folderCounts[f.id] ?? 0}</span>
+                </button>
+                <span className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center pr-1.5 gap-0.5">
+                  <button
+                    type="button"
+                    title="폴더 수정"
+                    onClick={() => onEditFolder(f)}
+                    className="p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title="폴더 삭제"
+                    onClick={() => onDeleteFolder(f)}
+                    className="p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={onNewFolder}
+            className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            + 새 폴더
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -14,14 +14,15 @@ import time
 import urllib.parse
 import uuid
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 import requests
 
 from .config import CREATE_NO_WINDOW, PROJECT_ROOT, ConfigStore, find_yt_dlp_exe
+from .db import AppStateDB, resolve_db_path
 from .events import EventBus
 from .patreon_auth import parse_netscape_cookies_to_dict
-from .utils import USER_AGENT, atomic_write_json
+from .utils import USER_AGENT
 
 logger = logging.getLogger("streamrecorderJS.watchlist")
 
@@ -356,7 +357,7 @@ def _extract_patreon_from_api_payload(payload: Dict[str, Any]) -> Dict[str, str]
 
 
 class WatchlistService:
-    """Thread-safe Watchlist state manager with JSON persistence, SSE sync, and metadata fetching."""
+    """Thread-safe Watchlist state manager with SQLite persistence, SSE sync, and metadata fetching."""
 
     def __init__(
         self,
@@ -368,10 +369,12 @@ class WatchlistService:
         patreon_cookies_path: Optional[Path] = None,
         http_get: Optional[Callable[..., Any]] = None,
         on_log: Optional[Callable[[str], None]] = None,
+        db_path: Optional[Path] = None,
     ) -> None:
         self.config = config
         self.events = events
         self.state_path = state_path or (PROJECT_ROOT / "watchlist_state.json")
+        self._db = AppStateDB(resolve_db_path(self.state_path, db_path))
         self.thumbs_dir = thumbs_dir or (PROJECT_ROOT / ".watchlist_thumbs")
         self.patreon_cookies_path = patreon_cookies_path or (PROJECT_ROOT / ".patreon_cookies.txt")
         self._http_get = http_get or requests.get
@@ -393,15 +396,143 @@ class WatchlistService:
             except Exception:
                 pass
 
+    def _write_state_to_conn(self, conn: Any, state: Dict[str, Any]) -> None:
+        conn.execute("DELETE FROM watchlist_items")
+        conn.execute("DELETE FROM watchlist_folders")
+        conn.execute("DELETE FROM watchlist_streamers")
+        conn.execute("DELETE FROM watchlist_settings")
+
+        item_rows = [
+            (
+                str(it["id"]),
+                str(it["url"]),
+                str(it["title"]),
+                str(it["platform"]),
+                str(it.get("channel") or ""),
+                str(it.get("folderId") or ""),
+                str(it.get("memo") or ""),
+                str(it.get("thumbnail") or ""),
+                1 if it.get("isLocal") else 0,
+                1 if it.get("isPlaylist") else 0,
+                int(it.get("order", 0)),
+                int(it.get("createdAt", 0)),
+            )
+            for it in state.get("items", [])
+        ]
+        if item_rows:
+            conn.executemany(
+                "INSERT INTO watchlist_items(id, url, title, platform, channel, folder_id, memo, "
+                "thumbnail, is_local, is_playlist, sort_order, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                item_rows,
+            )
+
+        folder_rows = [
+            (str(f["id"]), str(f["name"]), str(f.get("color") or "#3b82f6"), idx)
+            for idx, f in enumerate(state.get("folders", []))
+        ]
+        if folder_rows:
+            conn.executemany(
+                "INSERT INTO watchlist_folders(id, name, color, sort_idx) VALUES (?, ?, ?, ?)",
+                folder_rows,
+            )
+
+        streamer_rows = [(str(s), idx) for idx, s in enumerate(state.get("streamers", []))]
+        if streamer_rows:
+            conn.executemany(
+                "INSERT INTO watchlist_streamers(name, sort_idx) VALUES (?, ?)",
+                streamer_rows,
+            )
+
+        settings = state.get("settings") or {}
+        setting_rows = [(str(k), json.dumps(v, ensure_ascii=False)) for k, v in settings.items()]
+        if setting_rows:
+            conn.executemany(
+                "INSERT INTO watchlist_settings(key, value_json) VALUES (?, ?)",
+                setting_rows,
+            )
+
+    def _migrate_legacy_json(self) -> None:
+        def _importer(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            normalized = self._normalize_state(parsed)
+            self._write_state_to_conn(conn, normalized)
+
+        def _verifier(conn: Any, parsed: Any) -> None:
+            if not isinstance(parsed, dict):
+                return
+            normalized = self._normalize_state(parsed)
+            row_i = conn.execute("SELECT COUNT(*) AS cnt FROM watchlist_items").fetchone()
+            row_f = conn.execute("SELECT COUNT(*) AS cnt FROM watchlist_folders").fetchone()
+            row_s = conn.execute("SELECT COUNT(*) AS cnt FROM watchlist_streamers").fetchone()
+            if (
+                row_i is None
+                or row_f is None
+                or row_s is None
+                or int(row_i["cnt"]) != len(normalized["items"])
+                or int(row_f["cnt"]) != len(normalized["folders"])
+                or int(row_s["cnt"]) != len(normalized["streamers"])
+            ):
+                raise RuntimeError("WatchlistService SQLite migration integrity check failed")
+
+        self._db.migrate_json_if_needed("watchlist", self.state_path, _importer, _verifier)
+
     def _load_state(self) -> None:
-        if not self.state_path.is_file():
-            return
+        self._migrate_legacy_json()
         try:
-            raw = json.loads(self.state_path.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                self._state = self._normalize_state(raw)
+            with self._db.read() as conn:
+                items_rows = conn.execute(
+                    "SELECT id, url, title, platform, channel, folder_id, memo, thumbnail, "
+                    "is_local, is_playlist, sort_order, created_at "
+                    "FROM watchlist_items ORDER BY sort_order ASC, rowid ASC"
+                ).fetchall()
+                folder_rows = conn.execute(
+                    "SELECT id, name, color FROM watchlist_folders ORDER BY sort_idx ASC"
+                ).fetchall()
+                streamer_rows = conn.execute(
+                    "SELECT name FROM watchlist_streamers ORDER BY sort_idx ASC"
+                ).fetchall()
+                setting_rows = conn.execute("SELECT key, value_json FROM watchlist_settings").fetchall()
+
+            if not (items_rows or folder_rows or streamer_rows or setting_rows):
+                return
+
+            settings: Dict[str, Any] = {}
+            for row in setting_rows:
+                try:
+                    settings[str(row["key"])] = json.loads(row["value_json"])
+                except Exception:
+                    pass
+
+            raw = {
+                "items": [
+                    {
+                        "id": r["id"],
+                        "url": r["url"],
+                        "title": r["title"],
+                        "platform": r["platform"],
+                        "channel": r["channel"],
+                        "folderId": r["folder_id"],
+                        "memo": r["memo"],
+                        "thumbnail": r["thumbnail"],
+                        "isLocal": bool(r["is_local"]),
+                        "isPlaylist": bool(r["is_playlist"]),
+                        "order": int(r["sort_order"]),
+                        "createdAt": int(r["created_at"]),
+                    }
+                    for r in items_rows
+                ],
+                "folders": [
+                    {"id": r["id"], "name": r["name"], "color": r["color"]}
+                    for r in folder_rows
+                ],
+                "streamers": [str(r["name"]) for r in streamer_rows],
+                "settings": settings,
+            }
+            self._state = self._normalize_state(raw)
         except Exception as exc:
-            logger.warning("Failed to load watchlist state from %s: %s", self.state_path, exc)
+            logger.warning("Failed to load watchlist state from SQLite: %s", exc)
 
     def _normalize_item(self, raw: Dict[str, Any], default_order: int = 0) -> Dict[str, Any]:
         url = str(raw.get("url") or "").strip()
@@ -483,9 +614,10 @@ class WatchlistService:
         with self._lock:
             persisted = json.loads(json.dumps(self._state, ensure_ascii=False))
         try:
-            atomic_write_json(self.state_path, persisted, indent=2)
+            with self._db.transaction() as conn:
+                self._write_state_to_conn(conn, persisted)
         except Exception as exc:
-            logger.warning("Failed to save watchlist state to %s: %s", self.state_path, exc)
+            logger.warning("Failed to save watchlist state to SQLite: %s", exc)
         snapshot = self.get_state()
         self.events.emit("watchlist_update", snapshot)
         return snapshot

@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Unified Library Scanner & Lossless TS -> MP4 Converter (+faststart)."""
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from .config import CREATE_NO_WINDOW, PROJECT_ROOT, ConfigStore, find_ffmpeg_exe
 from .events import EventBus
+from .file_release import is_pending_delete
 from .recording_service import format_bytes, seconds_to_hms
 from .utils import FILENAME_REC_RE, FILENAME_VOD_RE
 
@@ -127,6 +128,8 @@ class ConverterLibraryService:
                     if ext not in (".ts", ".mp4"):
                         continue
                     full = Path(dirpath) / fname
+                    if is_pending_delete(full):
+                        continue
                     try:
                         st = full.stat()
                     except OSError:
@@ -243,19 +246,10 @@ class ConverterLibraryService:
         norm = os.path.normcase(str(target))
         if norm in queued or norm == cur:
             return False, "변환 대기/진행 중인 파일은 삭제할 수 없습니다."
-        last_err: Optional[Exception] = None
-        for attempt in range(5):
-            try:
-                target.unlink()
-                last_err = None
-                break
-            except PermissionError as exc:
-                last_err = exc
-                time.sleep(0.15 * (attempt + 1))
-            except OSError as exc:
-                return False, f"파일 삭제 실패: {exc}"
-        if last_err is not None:
-            return False, "파일이 다른 프로그램에서 사용 중이어서 삭제할 수 없습니다."
+        from .file_release import force_delete
+        _deleted, err = force_delete(target)
+        if err:
+            return False, err
         self._bus.emit("library_changed", {})
         return True, target.name
 
@@ -264,7 +258,7 @@ class ConverterLibraryService:
     def get_thumbnail(self, rel_path: str) -> Optional[Path]:
         target = self.resolve_safe_path(rel_path)
         exe = self.ffmpeg_exe or find_ffmpeg_exe()
-        if not exe or not target or not target.is_file() or target.suffix.lower() != ".mp4":
+        if not exe or not target or not target.is_file() or target.suffix.lower() != ".mp4" or is_pending_delete(target):
             return None
         try:
             st = target.stat()
@@ -278,6 +272,8 @@ class ConverterLibraryService:
             return out
         tmp = out.with_suffix(".tmp.jpg")
         with self._thumb_sem:
+            if is_pending_delete(target):
+                return None
             if out.is_file() and out.stat().st_size > 0:
                 return out
             for ss in (5.0, 1.0, 0.0):

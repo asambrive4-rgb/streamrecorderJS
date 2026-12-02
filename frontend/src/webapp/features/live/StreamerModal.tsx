@@ -56,7 +56,7 @@ function StreamerModalForm({
           disabled={Boolean(editing)}
           onChange={(e) => setSid(e.target.value)}
           placeholder="예: zukivors 또는 https://www.twitch.tv/zukivors"
-          className="h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[12.5px] outline-none focus:border-[var(--accent)] disabled:opacity-60"
+          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[13px] sm:text-[12.5px] outline-none focus:border-[var(--accent)] disabled:opacity-60"
         />
       </label>
 
@@ -67,20 +67,20 @@ function StreamerModalForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="비워두면 ID와 동일"
-          className="h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
         />
       </label>
 
       <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
         <span>프로필 강조 색상</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5 sm:gap-2">
           {PROFILE_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               aria-label={`색상 ${c}`}
               onClick={() => setColor(c)}
-              className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+              className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer transition-transform ${
                 color === c
                   ? "scale-115 ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-surface)]"
                   : "opacity-80 hover:opacity-100"
@@ -92,10 +92,21 @@ function StreamerModalForm({
       </div>
 
       <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          onClick={onClose}
+        >
           취소
         </Button>
-        <Button type="submit" variant="primary" size="sm" disabled={saving}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          disabled={saving}
+        >
           {saving ? "저장 중..." : editing ? "수정" : "추가"}
         </Button>
       </div>

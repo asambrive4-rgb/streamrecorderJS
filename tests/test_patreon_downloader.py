@@ -32,7 +32,7 @@ class TestPatreonParsingAndHelpers(unittest.TestCase):
         https://www.patreon.com/creator_two
         https://www.patreon.com/user?u=998877
         https://www.patreon.com/login
-        https://www.youtube.com/watch?v=dQw4w9WgXcQ
+        https://example.com/watch?v=123
         not-a-url
         https://www.patreon.com/posts/my-cool-video-12345678
         """
@@ -44,6 +44,57 @@ class TestPatreonParsingAndHelpers(unittest.TestCase):
         self.assertEqual(valid[2]["creator_hint"], "creator_two")
         self.assertEqual(valid[3]["creator_hint"], "user_998877")
         self.assertEqual(len(invalid), 3)
+
+    def test_parse_youtube_urls(self) -> None:
+        raw = """
+        https://www.youtube.com/watch?v=dQw4w9WgXcQ
+        https://youtu.be/dQw4w9WgXcQ
+        youtube.com/shorts/abcdefghijk
+        https://www.youtube.com/playlist?list=PLabc12345
+        https://www.youtube.com/@somechannel/videos
+        https://www.youtube.com/results?search_query=x
+        https://www.youtube.com/watch
+        https://www.youtube.com/playlist
+        """
+        valid, invalid = parse_patreon_urls(raw)
+        self.assertEqual(len(valid), 4)
+        self.assertEqual(len(invalid), 3)
+        self.assertTrue(all(v["source"] == "youtube" for v in valid))
+        self.assertEqual(valid[0]["kind"], "video")
+        self.assertEqual(valid[0]["url"], "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        self.assertEqual(valid[1]["url"], "https://www.youtube.com/watch?v=abcdefghijk")
+        self.assertEqual(valid[2]["kind"], "playlist")
+        self.assertEqual(valid[3]["kind"], "channel")
+        self.assertEqual(valid[3]["creator_hint"], "@somechannel")
+
+    def test_youtube_error_classification(self) -> None:
+        code, msg = classify_yt_dlp_error("ERROR: Sign in to confirm your age", source="youtube")
+        self.assertEqual(code, "auth_required")
+        self.assertIn("YouTube", msg)
+
+    def test_youtube_command_and_no_cookie_requirement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = ConfigStore(config_path=tmp_path / "config.json")
+            svc = PatreonDownloadService(cfg, EventBus(), state_base_dir=tmp_path, start_worker=False)
+            (tmp_path / ".patreon_cookies.txt").write_text("x", encoding="utf-8")
+            svc.enqueue_urls(
+                "https://youtu.be/dQw4w9WgXcQ\nhttps://www.youtube.com/playlist?list=PLabc12345",
+                include_embeds=False,
+            )
+            jobs = svc.list_jobs()
+            vid = svc.get_job(next(j["id"] for j in jobs if j["kind"] == "video"))
+            pl = svc.get_job(next(j["id"] for j in jobs if j["kind"] == "playlist"))
+            assert vid is not None and pl is not None
+            self.assertEqual(vid.source, "youtube")
+            tmpd = tmp_path / "t"
+            c1 = svc._build_yt_dlp_command(vid, tmp_path, tmpd)
+            self.assertNotIn("--cookies", c1)
+            self.assertNotIn("--match-filter", c1)
+            self.assertIn("--no-playlist", c1)
+            c2 = svc._build_yt_dlp_command(pl, tmp_path, tmpd)
+            self.assertIn("--ignore-errors", c2)
+            self.assertNotIn("--no-playlist", c2)
 
     def test_classify_yt_dlp_errors(self) -> None:
         code, _ = classify_yt_dlp_error("ERROR: HTTP Error 401: Unauthorized")

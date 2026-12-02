@@ -132,13 +132,32 @@ function MediaShell() {
       confirmLabel: "삭제",
       danger: true,
       onConfirm: () => {
+        if (activeVideo?.id === video.id) closeVideoPlayer();
+        const prevData = qc.getQueryData<MediaLibraryData>(["media-library"]);
+        qc.setQueryData<MediaLibraryData>(["media-library"], (prev) => {
+          if (!prev) return prev;
+          const videos = prev.videos.filter((v) => v.id !== video.id);
+          const counts = new Map<string, number>();
+          videos.forEach((v) => counts.set(v.streamer_id, (counts.get(v.streamer_id) ?? 0) + 1));
+          return {
+            ...prev,
+            videos,
+            total_videos: videos.length,
+            total_bytes: videos.reduce((s, v) => s + (v.size_bytes || 0), 0),
+            streamers: prev.streamers
+              .map((s) => ({ ...s, count: counts.get(s.id) ?? 0 }))
+              .filter((s) => s.count > 0),
+          };
+        });
         void apiRequest("/api/delete", { method: "POST", body: { id: video.id } })
           .then(() => {
             showToast(`삭제됨: ${video.filename}`, "ok");
-            if (activeVideo?.id === video.id) closeVideoPlayer();
-            void refetch();
+            void qc.invalidateQueries({ queryKey: ["media-library"] });
           })
-          .catch((err: any) => showToast(err?.message || "삭제 실패", "err"));
+          .catch((err: any) => {
+            if (prevData) qc.setQueryData(["media-library"], prevData);
+            showToast(err?.message || "삭제 실패", "err");
+          });
       },
     });
   };

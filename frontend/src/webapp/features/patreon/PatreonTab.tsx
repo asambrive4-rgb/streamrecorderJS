@@ -42,7 +42,7 @@ export function PatreonTab({
   const enqueueUrls = async (rawText: string) => {
     const clean = rawText.trim();
     if (!clean) {
-      showToast("Patreon 게시물 또는 크리에이터 URL을 입력하세요.", "warn");
+      showToast("Patreon 또는 YouTube URL을 입력하세요.", "warn");
       return;
     }
     setSubmitting(true);
@@ -56,7 +56,7 @@ export function PatreonTab({
         },
       });
       setLinksText("");
-      showToast("Patreon 다운로드 대기열에 추가했습니다.", "ok");
+      showToast("다운로드 대기열에 추가했습니다.", "ok");
       onRefreshState();
     } catch (err: any) {
       showToast(err?.message || "대기열 추가 실패", "err");
@@ -68,7 +68,7 @@ export function PatreonTab({
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     if (state.config?.patreon_auto_enqueue === false) return;
     const pasted = (e.clipboardData?.getData("text") || "").trim();
-    if (!pasted || !/patreon\.com\//i.test(pasted)) return;
+    if (!pasted || !/(?:patreon\.com|youtube\.com|youtu\.be)\//i.test(pasted)) return;
     const el = e.currentTarget;
     const replacesAll =
       !el.value.trim() || (el.selectionStart === 0 && el.selectionEnd === el.value.length);
@@ -177,7 +177,7 @@ export function PatreonTab({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <strong className="text-[13.5px]">Patreon URL 추가</strong>
+        <strong className="text-[13.5px]">Patreon / YouTube URL 추가</strong>
         <DiskPill disk={pDisk} thresholdGb={10} />
       </div>
       <textarea
@@ -185,7 +185,7 @@ export function PatreonTab({
         value={linksText}
         onChange={(e) => setLinksText(e.target.value)}
         onPaste={handlePaste}
-        placeholder="Patreon 게시물 또는 크리에이터 URL을 입력하세요 (줄바꿈 구분)"
+        placeholder="Patreon 또는 YouTube(영상/재생목록/채널) URL을 입력하세요 (줄바꿈 구분)"
         className="w-full p-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] font-mono text-[12px] outline-none focus:border-[var(--accent)] resize-y"
       />
       <div className="flex items-center justify-between gap-2">
@@ -259,8 +259,15 @@ export function PatreonTab({
                 {reversedJobs.map((job) => {
                   const jb = JOB_BADGE[job.status] ?? { label: job.status, tone: "muted" };
                   const isActive = ACTIVE_PATREON.has(job.status);
-                  const kindLbl =
-                    job.kind === "creator" ? "크리에이터" : job.kind === "post" ? "게시물" : "오류";
+                  const KIND_LABELS: Record<string, string> = {
+                    creator: "크리에이터",
+                    post: "게시물",
+                    video: "YouTube",
+                    playlist: "YouTube 재생목록",
+                    channel: "YouTube 채널",
+                  };
+                  const kindLbl = KIND_LABELS[job.kind] ?? "오류";
+                  const isYoutube = job.source === "youtube";
                   const pct = Math.max(0, Math.min(100, Number(job.progress || 0)));
 
                   return (
@@ -301,7 +308,7 @@ export function PatreonTab({
                                     url: job.url,
                                     title: job.title,
                                     channel: job.creator_name,
-                                    platform: "patreon",
+                                    platform: isYoutube ? "youtube" : "patreon",
                                   },
                                   showToast,
                                 )
@@ -321,7 +328,7 @@ export function PatreonTab({
                             </Button>
                           ) : (
                             <>
-                              {job.status === "failed" && job.error_code === "auth_required" && (
+                              {job.status === "failed" && job.error_code === "auth_required" && !isYoutube && (
                                 <Button
                                   size="xs"
                                   variant="primary"

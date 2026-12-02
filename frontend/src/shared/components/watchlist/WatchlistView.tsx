@@ -56,11 +56,17 @@ export function WatchlistView({
     enabled: !externalState,
   });
 
-  const state = useMemo(() => {
+  const baseState = useMemo(() => {
     if (externalState) return normalizeWatchlistState(externalState);
     if (fetchedState) return normalizeWatchlistState(fetchedState);
     return cachedInitial;
   }, [externalState, fetchedState, cachedInitial]);
+
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<Record<string, true>>({});
+  const state = useMemo(() => {
+    if (!Object.keys(pendingDeleteIds).length) return baseState;
+    return { ...baseState, items: baseState.items.filter((it) => !pendingDeleteIds[it.id]) };
+  }, [baseState, pendingDeleteIds]);
 
   const hasLoaded = Boolean(externalState) || isFetched;
 
@@ -237,9 +243,17 @@ export function WatchlistView({
 
   const handleDelete = async (item: WatchlistItem) => {
     const origIdx = Math.max(0, state.items.findIndex((x) => x.id === item.id));
+    const clearPending = () =>
+      setPendingDeleteIds((p) => {
+        const rest = { ...p };
+        delete rest[item.id];
+        return rest;
+      });
+    setPendingDeleteIds((p) => ({ ...p, [item.id]: true }));
     try {
       await apiRequest(`/api/watchlist/items/${encodeURIComponent(item.id)}`, { method: "DELETE" });
-      void reload();
+      await reload();
+      clearPending();
       showToast(`삭제됨: ${(item.title || item.url).slice(0, 28)}`, "ok", {
         durationMs: 5500,
         action: {
@@ -253,6 +267,7 @@ export function WatchlistView({
         },
       });
     } catch (err: any) {
+      clearPending();
       showToast(err?.message || "삭제 실패", "err");
     }
   };

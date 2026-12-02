@@ -140,7 +140,8 @@ export interface PatreonAuthState {
 export interface PatreonJobItem {
   id: string;
   url: string;
-  kind: "post" | "creator" | "invalid" | string;
+  kind: "post" | "creator" | "video" | "playlist" | "channel" | "invalid" | string;
+  source?: "patreon" | "youtube" | string;
   title: string;
   creator_name: string;
   creator_folder: string;

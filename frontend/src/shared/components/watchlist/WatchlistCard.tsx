@@ -207,44 +207,48 @@ export function WatchlistCard({
             <button
               type="button"
               title="정보 다시 불러오기"
+              aria-label="정보 다시 불러오기"
               disabled={refetching}
               onClick={() => onRefetch(item)}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refetching ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${refetching ? "animate-spin" : ""}`} />
             </button>
           )}
           <button
             type="button"
             title="편집"
+            aria-label="편집"
             onClick={() => onEdit(item)}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           </button>
           <button
             type="button"
             title="주소 복사"
+            aria-label="주소 복사"
             onClick={() => onCopy(item)}
-            className="h-7 px-2 inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="h-10 sm:h-8 px-3 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Copy className="w-3 h-3" />
+            <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             복사
           </button>
           <button
             type="button"
             title="삭제"
+            aria-label="삭제"
             onClick={() => onDelete(item)}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] cursor-pointer"
+            className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] cursor-pointer"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           </button>
           <button
             type="button"
             onClick={() => onOpen(item)}
-            className="ml-auto h-7 px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-tint)] text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white text-[12px] font-semibold transition-colors cursor-pointer"
+            className="ml-auto h-10 sm:h-8 px-3.5 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-tint)] text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer"
           >
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             열기
           </button>
         </div>

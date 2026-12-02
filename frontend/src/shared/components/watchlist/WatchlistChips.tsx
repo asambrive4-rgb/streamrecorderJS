@@ -61,7 +61,7 @@ export function WatchlistChips({
           type="button"
           onClick={() => onSelectStreamer("all")}
           className={cn(
-            "px-2.5 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+            "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
             activeStreamer === "all"
               ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
               : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -85,7 +85,7 @@ export function WatchlistChips({
                 if (id) onDropItemToStreamer(id, s);
               }}
               className={cn(
-                "group inline-flex items-center rounded-full text-[12px] font-semibold border transition-all",
+                "group inline-flex items-center rounded-full text-[13px] sm:text-[12px] font-semibold border transition-all",
                 activeStreamer === s
                   ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                   : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -95,7 +95,7 @@ export function WatchlistChips({
               <button
                 type="button"
                 onClick={() => onSelectStreamer(s)}
-                className="pl-2.5 pr-1.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                className="pl-3 pr-2 py-2 sm:pl-2.5 sm:pr-1.5 sm:py-1 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>{s}</span>
                 <span className="tabular text-[11px] opacity-75">{streamerCounts[s] ?? 0}</span>
@@ -104,18 +104,20 @@ export function WatchlistChips({
                 <button
                   type="button"
                   title="이름 수정"
+                  aria-label="이름 수정"
                   onClick={() => onRenameStreamer(s)}
-                  className="p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                  className="p-1.5 sm:p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
                 >
-                  <Pencil className="w-3 h-3" />
+                  <Pencil className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
                 <button
                   type="button"
                   title="스트리머 제거"
+                  aria-label="스트리머 제거"
                   onClick={() => onDeleteStreamer(s)}
-                  className="p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
+                  className="p-1.5 sm:p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
               </span>
             </div>
@@ -135,7 +137,7 @@ export function WatchlistChips({
             }}
             onClick={() => onSelectStreamer("__none__")}
             className={cn(
-              "px-2.5 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
               activeStreamer === "__none__"
                 ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                 : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-tertiary)] hover:border-[var(--border-strong)]",
@@ -150,9 +152,9 @@ export function WatchlistChips({
         <button
           type="button"
           onClick={onAddStreamer}
-          className="px-2.5 py-1 rounded-full text-[12px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer inline-flex items-center gap-1"
+          className="px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer inline-flex items-center gap-1"
         >
-          <Plus className="w-3 h-3" />
+          <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           추가
         </button>
       </div>
@@ -164,7 +166,7 @@ export function WatchlistChips({
             type="button"
             onClick={() => onSelectFolder("all")}
             className={cn(
-              "px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors cursor-pointer",
+              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border transition-colors cursor-pointer",
               activeFolder === "all"
                 ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                 : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
@@ -184,7 +186,7 @@ export function WatchlistChips({
             }}
             onClick={() => onSelectFolder("__none__")}
             className={cn(
-              "px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
               activeFolder === "__none__"
                 ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                 : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-tertiary)]",
@@ -209,7 +211,7 @@ export function WatchlistChips({
                   if (id) onDropItemToFolder(id, f.id);
                 }}
                 className={cn(
-                  "group inline-flex items-center rounded-full text-[11.5px] font-semibold border transition-all",
+                  "group inline-flex items-center rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border transition-all",
                   activeFolder === f.id
                     ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                     : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
@@ -219,7 +221,7 @@ export function WatchlistChips({
                 <button
                   type="button"
                   onClick={() => onSelectFolder(f.id)}
-                  className="pl-2.5 pr-1.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="pl-3 pr-2 py-2 sm:pl-2.5 sm:pr-1.5 sm:py-1 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
@@ -232,18 +234,20 @@ export function WatchlistChips({
                   <button
                     type="button"
                     title="폴더 수정"
+                    aria-label="폴더 수정"
                     onClick={() => onEditFolder(f)}
-                    className="p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                    className="p-1.5 sm:p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
                   >
-                    <Pencil className="w-3 h-3" />
+                    <Pencil className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                   <button
                     type="button"
                     title="폴더 삭제"
+                    aria-label="폴더 삭제"
                     onClick={() => onDeleteFolder(f)}
-                    className="p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
+                    className="p-1.5 sm:p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                 </span>
               </div>
@@ -253,7 +257,7 @@ export function WatchlistChips({
           <button
             type="button"
             onClick={onNewFolder}
-            className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             + 새 폴더
           </button>

@@ -24,9 +24,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             "bg-[var(--status-green)] text-white hover:bg-[var(--status-green-hover)] border border-transparent",
           variant === "ghost" &&
             "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
-          size === "md" && "h-[34px] px-3.5 text-[13px]",
-          size === "sm" && "h-[28px] px-2.5 text-[12px]",
-          size === "xs" && "h-[24px] px-2 text-[11.5px]",
+          size === "md" && "h-11 sm:h-[36px] px-4 sm:px-3.5 text-[14px] sm:text-[13px]",
+          size === "sm" && "h-10 sm:h-[32px] px-3.5 sm:px-3 text-[13.5px] sm:text-[12.5px]",
+          size === "xs" && "h-9 sm:h-[26px] px-3 sm:px-2 text-[12.5px] sm:text-[11.5px]",
           className,
         )}
         {...props}

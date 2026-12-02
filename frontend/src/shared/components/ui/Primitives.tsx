@@ -19,14 +19,14 @@ export function Switch({ checked, onCheckedChange, disabled, id, ...props }: Swi
       disabled={disabled}
       aria-label={props["aria-label"]}
       className={cn(
-        "relative inline-flex h-[20px] w-[36px] shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed",
+        "relative inline-flex h-[26px] w-[46px] sm:h-[20px] sm:w-[36px] shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed",
         checked ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]",
       )}
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          "pointer-events-none block h-[15px] w-[15px] rounded-full bg-white shadow-sm transition-transform duration-150",
-          checked ? "translate-x-[17px]" : "translate-x-[2px]",
+          "pointer-events-none block h-[20px] w-[20px] sm:h-[15px] sm:w-[15px] rounded-full bg-white shadow-sm transition-transform duration-150",
+          checked ? "translate-x-[22px] sm:translate-x-[17px]" : "translate-x-[2px]",
         )}
       />
     </SwitchPrimitive.Root>

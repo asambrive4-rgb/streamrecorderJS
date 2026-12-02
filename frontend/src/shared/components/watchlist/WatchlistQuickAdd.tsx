@@ -250,16 +250,16 @@ export function WatchlistQuickAdd({
             onChange={(e) => setUrlInput(e.target.value)}
             onPaste={handleSinglePaste}
             placeholder="YouTube · Patreon · Twitch 링크 또는 로컬 영상 경로 입력 (붙여넣기 자동 추가)"
-            className="flex-1 min-w-[220px] h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13px] outline-none focus:border-[var(--accent)]"
+            className="flex-1 min-w-[220px] h-11 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13px] outline-none focus:border-[var(--accent)]"
           />
-          <Button type="submit" variant="primary" size="sm" className="h-9 px-3.5" disabled={submitting}>
+          <Button type="submit" variant="primary" size="sm" className="h-11 sm:h-9 px-4 sm:px-3.5" disabled={submitting}>
             <Plus className="w-3.5 h-3.5" />
             추가
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            className="h-9"
+            className="h-11 sm:h-9"
             onClick={() => setShowExtra((s) => !s)}
           >
             옵션
@@ -328,7 +328,7 @@ export function WatchlistQuickAdd({
               value={channel}
               onChange={(e) => setChannel(e.target.value)}
               placeholder={activeStreamer && activeStreamer !== "__none__" ? activeStreamer : "자동 감지"}
-              className="h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             />
             <datalist id="wlQuickChannelList">
               {channelOptions.map((c) => (
@@ -342,7 +342,7 @@ export function WatchlistQuickAdd({
             <select
               value={folderId}
               onChange={(e) => setFolderId(e.target.value)}
-              className="h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             >
               <option value="">현재 필터 / 미분류</option>
               {folders.map((f) => (
@@ -358,7 +358,7 @@ export function WatchlistQuickAdd({
             <select
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              className="h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             >
               <option value="auto">자동 감지</option>
               <option value="youtube">YouTube</option>
@@ -375,7 +375,7 @@ export function WatchlistQuickAdd({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="비우면 자동 수집"
-              className="h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             />
           </label>
 
@@ -385,13 +385,13 @@ export function WatchlistQuickAdd({
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               placeholder="메모 (선택)"
-              className="flex-1 min-w-0 h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="flex-1 min-w-0 h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             />
             {!batchMode && (
               <Button
                 variant="ghost"
                 size="xs"
-                className="h-8 px-2 shrink-0"
+                className="h-10 sm:h-8 px-3 sm:px-2 shrink-0"
                 onClick={() => setBatchMode(true)}
                 title="여러 개 한 번에 추가"
               >

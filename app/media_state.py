@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
+from .file_release import is_pending_delete
 from .config import CREATE_NO_WINDOW, find_ffmpeg_exe, find_ffprobe_exe
 from .db import AppStateDB, resolve_db_path
 from .media_common import MEDIA_CACHE_DIR, PROGRESS_FILE
@@ -328,7 +329,7 @@ class MetadataAndThumbCache:
                 self._probe_pending.discard(key)
 
     def _probe_file(self, abs_path: Path) -> Optional[Dict[str, Any]]:
-        if not abs_path.is_file():
+        if not abs_path.is_file() or is_pending_delete(abs_path):
             return None
         if self._ffprobe:
             try:
@@ -376,7 +377,7 @@ class MetadataAndThumbCache:
         return None
 
     def get_or_create_thumbnail(self, rel_path: str, abs_path: Path, size: int, mtime_ns: int) -> Optional[Path]:
-        if not self._ffmpeg or not abs_path.is_file():
+        if not self._ffmpeg or not abs_path.is_file() or is_pending_delete(abs_path):
             return None
         digest = hashlib.sha1(f"{rel_path}|{size}|{mtime_ns}".encode("utf-8")).hexdigest()[:20]
         thumb_path = self._thumbs_dir / f"{digest}.jpg"
@@ -415,7 +416,7 @@ class MetadataAndThumbCache:
         self, rel_path: str, abs_path: Path, size: int, mtime_ns: int, timestamp_sec: float
     ) -> Optional[bytes]:
         """Extract a fast keyframe JPEG (~40-80ms even on 20GB+ MP4s) for seekbar hover/drag preview."""
-        if not self._ffmpeg or not abs_path.is_file():
+        if not self._ffmpeg or not abs_path.is_file() or is_pending_delete(abs_path):
             return None
         # Quantize to 2-second keyframe buckets so repeated scrubs hit RAM cache instantly
         q_sec = max(0, int(round(max(0.0, float(timestamp_sec)) / 2.0) * 2))

@@ -129,6 +129,23 @@ export function LibraryTab({
       confirmLabel: "삭제",
       danger: true,
       onConfirm: () => {
+        const prevData = queryClient.getQueryData<LibraryApiPayload>(["main-library"]);
+        queryClient.setQueryData<LibraryApiPayload>(["main-library"], (prev) => {
+          if (!prev) return prev;
+          const lib = prev.library;
+          const nextFiles = lib.files.filter((x) => x.rel_path !== f.rel_path);
+          const removed = lib.files.length - nextFiles.length;
+          if (!removed) return prev;
+          return {
+            ...prev,
+            library: {
+              ...lib,
+              files: nextFiles,
+              total_count: nextFiles.length,
+
+            },
+          };
+        });
         void apiRequest<{ message?: string }>(`/api/library/file?p=${encodeURIComponent(f.rel_path)}`, {
           method: "DELETE",
         })
@@ -136,7 +153,10 @@ export function LibraryTab({
             showToast(`삭제됨: ${f.filename}`, "ok");
             void refetch();
           })
-          .catch((err: any) => showToast(err?.message || "삭제 실패", "err"));
+          .catch((err: any) => {
+            if (prevData) queryClient.setQueryData(["main-library"], prevData);
+            showToast(err?.message || "삭제 실패", "err");
+          });
       },
     });
   };
@@ -246,7 +266,7 @@ export function LibraryTab({
                 type="button"
                 onClick={() => setTypeFilter(t.key as "all" | "pending_ts" | "mp4")}
                 className={cn(
-                  "px-2.5 py-1 rounded-[var(--radius-sm)] text-[12px] font-semibold cursor-pointer transition-colors",
+                  "px-3 py-2 sm:px-2.5 sm:py-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold cursor-pointer transition-colors",
                   typeFilter === t.key
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -257,14 +277,14 @@ export function LibraryTab({
             ))}
           </div>
 
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={rawSearch}
               onChange={(e) => setRawSearch(e.target.value)}
               placeholder="파일명 · 스트리머 검색"
-              className="h-8 pl-8 pr-2.5 w-[210px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 pl-8 pr-2.5 w-full sm:w-[210px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[14px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             />
           </div>
         </div>
@@ -278,7 +298,7 @@ export function LibraryTab({
               setSelectedPaths(new Set());
             }}
             className={cn(
-              "px-2.5 py-1 rounded-full text-[12px] font-semibold border cursor-pointer",
+              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer",
               streamerFilter === "all"
                 ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                 : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
@@ -295,7 +315,7 @@ export function LibraryTab({
                 setSelectedPaths(new Set());
               }}
               className={cn(
-                "px-2.5 py-1 rounded-full text-[12px] font-semibold border cursor-pointer inline-flex items-center gap-1",
+                "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer inline-flex items-center gap-1",
                 streamerFilter === s.id
                   ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                   : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
@@ -425,6 +445,8 @@ export function LibraryTab({
                             size="xs"
                             variant="ghost"
                             title="볼 영상에 추가"
+                            aria-label="볼 영상에 추가"
+                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
                             onClick={() =>
                               void quickAddToWatchlist(
                                 {
@@ -437,12 +459,14 @@ export function LibraryTab({
                               )
                             }
                           >
-                            <BookmarkPlus className="w-3 h-3" />
+                            <BookmarkPlus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </Button>
                           <Button
                             size="xs"
                             variant="ghost"
                             title="기본 앱으로 열기"
+                            aria-label="기본 앱으로 열기"
+                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
                             onClick={() =>
                               void apiRequest("/api/files/open-external", {
                                 method: "POST",
@@ -450,12 +474,14 @@ export function LibraryTab({
                               })
                             }
                           >
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </Button>
                           <Button
                             size="xs"
                             variant="ghost"
                             title="폴더에서 보기"
+                            aria-label="폴더에서 보기"
+                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
                             onClick={() =>
                               void apiRequest("/api/files/open-folder", {
                                 method: "POST",
@@ -463,16 +489,18 @@ export function LibraryTab({
                               })
                             }
                           >
-                            <FolderOpen className="w-3 h-3" />
+                            <FolderOpen className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </Button>
                           <Button
                             size="xs"
                             variant="ghost"
                             title="삭제"
+                            aria-label="삭제"
+                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
                             disabled={Boolean(f.is_recording)}
                             onClick={() => handleDeleteFile(f)}
                           >
-                            <Trash2 className="w-3 h-3 text-[var(--status-red-text)]" />
+                            <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--status-red-text)]" />
                           </Button>
                         </div>
                       </td>

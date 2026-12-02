@@ -129,7 +129,7 @@ function WatchlistEditForm({
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
         />
       </label>
 
@@ -140,14 +140,14 @@ function WatchlistEditForm({
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            className="flex-1 min-w-0 h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[12.5px] outline-none focus:border-[var(--accent)]"
+            className="flex-1 min-w-0 h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[13px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
           />
           <Button
             size="sm"
             variant="secondary"
             disabled={fetchingMeta || !url.trim()}
             onClick={handleFetchMeta}
-            className="h-9"
+            className="h-10 sm:h-9"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${fetchingMeta ? "animate-spin" : ""}`} />
             정보 수집
@@ -161,7 +161,7 @@ function WatchlistEditForm({
           <select
             value={platform}
             onChange={(e) => setPlatform(e.target.value)}
-            className="h-9 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13px] outline-none focus:border-[var(--accent)]"
+            className="h-10 sm:h-9 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13px] outline-none focus:border-[var(--accent)]"
           >
             <option value="youtube">YouTube</option>
             <option value="patreon">Patreon</option>
@@ -174,7 +174,7 @@ function WatchlistEditForm({
           <select
             value={folderId}
             onChange={(e) => setFolderId(e.target.value)}
-            className="h-9 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13px] outline-none focus:border-[var(--accent)]"
+            className="h-10 sm:h-9 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13px] outline-none focus:border-[var(--accent)]"
           >
             <option value="">미분류</option>
             {folders.map((f) => (
@@ -194,7 +194,7 @@ function WatchlistEditForm({
           value={channel}
           onChange={(e) => setChannel(e.target.value)}
           placeholder="비워두면 미지정"
-          className="h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
         />
         <datalist id="wlModalChannelList">
           {channelOptions.map((c) => (
@@ -211,12 +211,12 @@ function WatchlistEditForm({
             value={thumbnail}
             onChange={(e) => setThumbnail(e.target.value)}
             placeholder="https://... 또는 data:image/..."
-            className="flex-1 min-w-0 h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[12px] outline-none focus:border-[var(--accent)]"
+            className="flex-1 min-w-0 h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[13px] sm:text-[12px] outline-none focus:border-[var(--accent)]"
           />
           <Button
             size="sm"
             variant="secondary"
-            className="h-9"
+            className="h-10 sm:h-9"
             onClick={() => fileInputRef.current?.click()}
           >
             <ImageIcon className="w-3.5 h-3.5" />
@@ -244,15 +244,26 @@ function WatchlistEditForm({
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           placeholder="간단한 메모"
-          className="h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
         />
       </label>
 
       <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          onClick={onClose}
+        >
           취소
         </Button>
-        <Button type="submit" variant="primary" size="sm" disabled={saving}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          disabled={saving}
+        >
           {saving ? "저장 중..." : "저장"}
         </Button>
       </div>
@@ -351,20 +362,20 @@ function WatchlistFolderForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="예: 나중에 볼 게임 방송"
-          className="h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
         />
       </label>
 
       <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
         <span>폴더 색상</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5 sm:gap-2">
           {FOLDER_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               aria-label={`색상 ${c}`}
               onClick={() => setColor(c)}
-              className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+              className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer transition-transform ${
                 color === c
                   ? "scale-115 ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-surface)]"
                   : "opacity-80 hover:opacity-100"
@@ -376,10 +387,21 @@ function WatchlistFolderForm({
       </div>
 
       <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          onClick={onClose}
+        >
           취소
         </Button>
-        <Button type="submit" variant="primary" size="sm" disabled={saving}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          disabled={saving}
+        >
           {saving ? "저장 중..." : editingFolder ? "수정" : "만들기"}
         </Button>
       </div>

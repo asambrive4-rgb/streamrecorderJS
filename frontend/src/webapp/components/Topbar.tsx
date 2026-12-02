@@ -205,7 +205,7 @@ export function Topbar({
                   type="button"
                   title="서버 상태 및 고정 주소 확인·관리"
                   className={cn(
-                    "h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer",
+                    "h-9 sm:h-7 px-3 sm:px-2.5 inline-flex items-center gap-1.5 rounded-full text-[13px] sm:text-[12px] font-semibold border transition-colors cursor-pointer",
                     ms.running
                       ? "bg-[var(--status-green-tint)] border-[rgba(48,164,108,0.35)] text-[var(--status-green-text)]"
                       : "bg-[var(--bg-inset)] border-[var(--border-strong)] text-[var(--text-primary)]",
@@ -362,18 +362,23 @@ export function Topbar({
               onClick={() => window.location.reload()}
               title="페이지 새로고침"
               aria-label="페이지 새로고침"
-              className="h-7 w-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={onToggleTheme}
               title="테마 전환 (다크 / 라이트)"
-              className="h-7 px-2 inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-inset)] text-[11.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              aria-label="테마 전환"
+              className="h-10 sm:h-8 px-3 sm:px-2 inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-inset)] text-[12.5px] sm:text-[11.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              {resolvedTheme === "light" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {resolvedTheme === "light" ? (
+                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              ) : (
+                <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              )}
               <span className="hidden md:inline">{resolvedTheme === "light" ? "라이트" : "다크"}</span>
             </button>
           </div>

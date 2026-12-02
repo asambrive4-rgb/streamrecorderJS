@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .config import AVATAR_CACHE_DIR, ConfigStore
+from .file_release import force_delete, is_pending_delete
 from .media_common import MUTED_RANGES_FILE, VIDEO_EXTENSIONS
 from .media_state import MetadataAndThumbCache, ProgressStore
 from .utils import FILENAME_REC_RE, FILENAME_VOD_RE, MutedRangesStore
@@ -71,21 +72,9 @@ class MediaLibraryProvider:
         if not resolved:
             return False, "삭제할 영상 파일을 찾을 수 없습니다."
         clean_rel, abs_path = resolved
-        # Brief retry loop on Windows in case a streaming Range socket is still closing its file handle
-        last_err: Optional[Exception] = None
-        for attempt in range(5):
-            try:
-                abs_path.unlink()
-                last_err = None
-                break
-            except PermissionError as exc:
-                last_err = exc
-                time.sleep(0.15 * (attempt + 1))
-            except OSError as exc:
-                return False, f"파일 삭제 실패: {exc}"
-        if last_err is not None:
-            return False, "파일이 다른 프로그램에서 사용 중이어서 삭제할 수 없습니다."
-
+        deleted, err = force_delete(abs_path)
+        if err:
+            return False, err
         self.progress.delete_progress(clean_rel)
         self.meta_cache.remove_cached(clean_rel)
         self._delete_muted_ranges(clean_rel)
@@ -109,7 +98,7 @@ class MediaLibraryProvider:
             target.relative_to(root)
         except ValueError:
             return None
-        if not target.is_file() or target.suffix.lower() not in VIDEO_EXTENSIONS:
+        if not target.is_file() or target.suffix.lower() not in VIDEO_EXTENSIONS or is_pending_delete(target):
             return None
         return clean, target
 
@@ -235,7 +224,7 @@ class MediaLibraryProvider:
                 resolved.relative_to(root)
             except ValueError:
                 return {"streamable": False, "reason": "outside_library"}
-            if not resolved.is_file():
+            if not resolved.is_file() or is_pending_delete(resolved):
                 return None
             if resolved.suffix.lower() not in VIDEO_EXTENSIONS:
                 return {"streamable": False, "reason": "unsupported_format"}

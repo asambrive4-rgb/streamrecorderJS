@@ -62,7 +62,7 @@ export function MediaTopbar({
                 aria-selected={isActive}
                 onClick={() => onSelectTab(t.key)}
                 className={cn(
-                  "relative px-3 inline-flex items-center text-[13px] font-semibold cursor-pointer transition-colors",
+                  "relative px-3.5 sm:px-3 inline-flex items-center text-[14px] sm:text-[13px] font-semibold cursor-pointer transition-colors",
                   isActive
                     ? "text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -84,13 +84,13 @@ export function MediaTopbar({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="파일명, 날짜 검색"
-              className="flex-1 sm:w-[190px] h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="flex-1 sm:w-[190px] h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
             />
             <select
               value={sortOrder}
               onChange={(e) => onSortChange(e.target.value as "newest" | "oldest")}
               aria-label="정렬"
-              className="h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[12.5px] outline-none"
+              className="h-10 sm:h-8 px-2.5 sm:px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[12.5px] outline-none"
             >
               <option value="newest">최신순</option>
               <option value="oldest">오래된순</option>
@@ -99,9 +99,10 @@ export function MediaTopbar({
               type="button"
               onClick={onRefresh}
               title="목록 새로고침"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+              aria-label="목록 새로고침"
+              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
             </button>
           </div>
         )}

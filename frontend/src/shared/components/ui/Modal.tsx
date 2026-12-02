@@ -40,7 +40,7 @@ export function Modal({
               <button
                 type="button"
                 aria-label="닫기"
-                className="w-7 h-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -84,12 +84,18 @@ export function ConfirmDialog({
       maxWidthClass="max-w-[400px]"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button
+            variant="secondary"
+            size="md"
+            className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+            onClick={onClose}
+          >
             취소
           </Button>
           <Button
             variant={state?.danger ? "danger" : "primary"}
-            size="sm"
+            size="md"
+            className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
             onClick={() => {
               const fn = state?.onConfirm;
               onClose();
@@ -145,14 +151,24 @@ function PromptDialogBody({
           value={value}
           placeholder={state.placeholder}
           onChange={(e) => setValue(e.target.value)}
-          className="w-full h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="w-full h-11 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[15px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
         />
       </label>
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+          onClick={onClose}
+        >
           취소
         </Button>
-        <Button type="submit" variant="primary" size="sm">
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className="flex-1 sm:flex-none h-11 sm:h-9 min-w-[88px] px-4 text-[14px] sm:text-[13px]"
+        >
           {state.confirmLabel || "확인"}
         </Button>
       </div>

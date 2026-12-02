@@ -49,7 +49,7 @@ export function ArchiveView({
           type="button"
           onClick={() => onSelectStreamer("all")}
           className={cn(
-            "px-3 py-1 rounded-full text-[12px] font-semibold border cursor-pointer transition-colors",
+            "px-3.5 py-2 sm:px-3 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer transition-colors",
             selectedStreamer === "all"
               ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
               : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -64,7 +64,7 @@ export function ArchiveView({
             type="button"
             onClick={() => onSelectStreamer(s.id)}
             className={cn(
-              "px-2.5 py-1 rounded-full text-[12px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5",
+              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5",
               selectedStreamer === s.id
                 ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
                 : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -148,15 +148,16 @@ export function ArchiveView({
                       {v.streamer_name || v.streamer_id}
                       {v.date ? ` · ${v.date}` : ""}
                     </span>
-                    <div className="flex items-center gap-1.5 shrink-0 tabular">
+                    <div className="flex items-center gap-2 shrink-0 tabular">
                       <span>{formatBytes(v.size_bytes)}</span>
                       <button
                         type="button"
                         onClick={() => onDeleteVideo(v)}
                         title="영상 삭제"
-                        className="p-1 rounded hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] cursor-pointer"
+                        aria-label="영상 삭제"
+                        className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-[32px] sm:min-h-[32px] -mr-1.5 -my-1.5 sm:-mr-1 sm:-my-1 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] active:bg-[var(--status-red-tint)] active:text-[var(--status-red-text)] cursor-pointer transition-colors"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
                       </button>
                     </div>
                   </div>

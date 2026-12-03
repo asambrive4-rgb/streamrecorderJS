@@ -973,6 +973,7 @@ function PlayerSurface({
             setIsPlaying(true);
             setIsLoading(false);
             showHud(true);
+            saveProgress(true);
           }}
           onPause={() => {
             setIsPlaying(false);

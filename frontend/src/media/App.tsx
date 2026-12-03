@@ -241,10 +241,13 @@ function MediaShell() {
         onProgressUpdated={(vid, pos, dur) =>
           qc.setQueryData<MediaLibraryData>(["media-library"], (prev) => {
             if (!prev) return prev;
+            const nowSec = Date.now() / 1000;
             return {
               ...prev,
               videos: prev.videos.map((v) =>
-                v.id === vid ? { ...v, position: pos, ...(dur ? { duration: dur } : {}) } : v,
+                v.id === vid
+                  ? { ...v, position: pos, updated_at: nowSec, ...(dur ? { duration: dur } : {}) }
+                  : v,
               ),
             };
           })

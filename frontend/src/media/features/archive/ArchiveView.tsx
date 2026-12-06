@@ -23,7 +23,7 @@ function VideoCard({
   const pct = dur > 0 ? Math.min(100, Math.max(0, (pos / dur) * 100)) : 0;
 
   return (
-    <article className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden hover:border-[var(--border-strong)] transition-colors flex flex-col">
+    <article className="rounded-[var(--radius-md)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] hover:bg-[var(--bg-surface-hover)] overflow-hidden transition-colors flex flex-col">
       <button
         type="button"
         onClick={() => onOpenVideo(v)}
@@ -36,17 +36,17 @@ function VideoCard({
           className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-150"
         />
         {recentLabel && (
-          <span className="absolute left-1.5 top-1.5 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10.5px] font-semibold tabular">
+          <span className="absolute left-2 top-2 px-2 py-0.5 rounded-[var(--radius-xs)] bg-black/75 text-white text-[10.5px] font-semibold tabular">
             {recentLabel}
           </span>
         )}
         {dur > 0 && (
-          <span className="absolute right-1.5 bottom-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white mono text-[11px] font-semibold tabular">
+          <span className="absolute right-2 bottom-2 px-2 py-0.5 rounded-[var(--radius-xs)] bg-black/80 text-white mono text-[11px] font-semibold tabular">
             {formatDuration(dur)}
           </span>
         )}
         {showResume && (
-          <span className="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded bg-[var(--accent)] text-white text-[10.5px] font-bold tabular">
+          <span className="absolute left-2 bottom-2 px-2 py-0.5 rounded-[var(--radius-xs)] bg-[var(--accent)] text-[var(--accent-on)] text-[10.5px] font-bold tabular">
             {formatDuration(pos)} 이어보기
           </span>
         )}
@@ -57,27 +57,27 @@ function VideoCard({
         )}
       </button>
 
-      <div className="p-2.5 flex flex-col gap-1.5 flex-1">
+      <div className="p-3 flex flex-col gap-1.5 flex-1">
         <button
           type="button"
           onClick={() => onOpenVideo(v)}
-          className="text-left font-semibold text-[13px] text-[var(--text-primary)] hover:text-[var(--accent-text)] line-clamp-2 leading-snug cursor-pointer"
+          className="text-left font-semibold text-[13.5px] text-[var(--text-primary)] hover:text-[var(--accent-text)] line-clamp-2 leading-snug cursor-pointer"
         >
           {v.title || v.filename}
         </button>
-        <div className="mt-auto flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-tertiary)]">
+        <div className="mt-auto flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-tertiary)] pt-1">
           <span className="truncate">
             {v.streamer_name || v.streamer_id}
             {v.date ? ` · ${v.date}` : ""}
           </span>
-          <div className="flex items-center gap-2 shrink-0 tabular">
+          <div className="flex items-center gap-2.5 shrink-0 tabular">
             <span>{formatBytes(v.size_bytes)}</span>
             <IconButton
               onClick={() => onDeleteVideo(v)}
               title="영상 삭제"
               aria-label="영상 삭제"
               variant="danger"
-              className="min-w-[40px] min-h-[40px] sm:min-w-[32px] sm:min-h-[32px] w-auto h-auto -mr-1.5 -my-1.5 sm:-mr-1 sm:-my-1 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] active:bg-[var(--status-red-tint)] active:text-[var(--status-red-text)]"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[34px] sm:min-h-[34px] w-auto h-auto rounded-[var(--radius-sm)] -mr-1.5 -my-1.5 sm:-mr-1 sm:-my-1 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] active:bg-[var(--status-red-tint)] active:text-[var(--status-red-text)]"
             >
               <AppIcon icon={AppIcons.delete} className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
             </IconButton>
@@ -143,16 +143,16 @@ export function ArchiveView({
   }, [videos, selectedStreamer, searchQuery, sortOrder]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3.5">
       {/* Recently Played Row (separate top shelf, single latest video) */}
       {recentVideo && (
         <section
           aria-label="최근 재생한 영상"
-          className="flex flex-col gap-2 pb-3.5 border-b border-[var(--border)]"
+          className="flex flex-col gap-2.5 pb-2"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <AppIcon icon={AppIcons.clock} size="sm" className="text-[var(--accent-text)]" />
-            <h2 className="m-0 text-[13.5px] font-bold text-[var(--text-primary)] tracking-tight">
+            <h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)] tracking-tight">
               최근 재생한 영상
             </h2>
           </div>
@@ -175,10 +175,10 @@ export function ArchiveView({
           type="button"
           onClick={() => onSelectStreamer("all")}
           className={cn(
-            "px-3.5 py-2 sm:px-3 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer transition-colors",
+            "px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold cursor-pointer transition-colors",
             selectedStreamer === "all"
-              ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-              : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
+              ? "bg-[var(--accent)] text-[var(--accent-on)]"
+              : "bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
           )}
         >
           전체 <span className="tabular opacity-75">{videos.length}</span>
@@ -190,10 +190,10 @@ export function ArchiveView({
             type="button"
             onClick={() => onSelectStreamer(s.id)}
             className={cn(
-              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5",
+              "px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5",
               selectedStreamer === s.id
-                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
+                ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                : "bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
             )}
           >
             {s.avatar_url && !failedAvatars[s.id] && (
@@ -216,7 +216,7 @@ export function ArchiveView({
           dashed
           title="재생 가능한 MP4 영상이 없습니다"
           description="녹화 후 MP4 변환이 완료되거나 VOD 복구로 내려받은 영상이 자동으로 표시됩니다."
-          className="bg-[var(--bg-surface)] py-14"
+          className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] py-14"
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">

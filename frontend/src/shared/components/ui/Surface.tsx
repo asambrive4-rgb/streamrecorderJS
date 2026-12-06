@@ -13,7 +13,7 @@ export function Panel({
   return (
     <section
       className={cn(
-        "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)]",
+        "rounded-[var(--radius-lg)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-4 flex flex-col gap-3",
         className,
       )}
     >
@@ -39,9 +39,13 @@ export function SectionHeader({
     <div className={cn("flex items-center justify-between gap-2", className)}>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h3 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{title}</h3>
+          <h3 className="m-0 text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
+            {title}
+          </h3>
           {count !== undefined && count !== null && (
-            <span className="text-[12px] text-[var(--text-tertiary)] tabular">{count}</span>
+            <span className="px-2 py-0.5 rounded-[var(--radius-xs)] bg-[var(--bg-inset)] text-[11.5px] font-semibold text-[var(--text-secondary)] tabular">
+              {count}
+            </span>
           )}
         </div>
         {description && (
@@ -57,7 +61,7 @@ export function EmptyState({
   title,
   description,
   action,
-  dashed = true,
+  dashed: _dashed = true,
   className,
 }: {
   title: React.ReactNode;
@@ -66,21 +70,19 @@ export function EmptyState({
   dashed?: boolean;
   className?: string;
 }) {
+  void _dashed;
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-lg)] bg-[var(--bg-surface)] py-10 px-4 text-center",
-        dashed
-          ? "border border-dashed border-[var(--border-strong)]"
-          : "border border-[var(--border)]",
+        "rounded-[var(--radius-lg)] bg-[var(--bg-inset)]/75 py-10 px-4 text-center",
         className,
       )}
     >
       <p className="m-0 text-[13.5px] font-semibold text-[var(--text-secondary)]">{title}</p>
       {description && (
-        <p className="m-0 mt-1 text-[12px] text-[var(--text-tertiary)]">{description}</p>
+        <p className="m-0 mt-1.5 text-[12px] text-[var(--text-tertiary)] leading-relaxed">{description}</p>
       )}
-      {action && <div className="mt-3 flex justify-center">{action}</div>}
+      {action && <div className="mt-3.5 flex justify-center">{action}</div>}
     </div>
   );
 }
@@ -96,10 +98,10 @@ export function ProgressBar({
 }) {
   const pct = Math.min(100, Math.max(0, Number(value || 0)));
   return (
-    <div className={cn("h-1.5 rounded-full bg-[var(--bg-inset)] overflow-hidden", className)}>
+    <div className={cn("h-2 rounded-full bg-[var(--border-strong)] overflow-hidden", className)}>
       <div
         className={cn(
-          "h-full transition-[width] duration-200",
+          "h-full rounded-full transition-[width] duration-200",
           tone === "accent" && "bg-[var(--accent)]",
           tone === "green" && "bg-[var(--status-green)]",
           tone === "amber" && "bg-[var(--status-amber)]",

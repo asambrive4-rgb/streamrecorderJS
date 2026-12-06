@@ -15,6 +15,7 @@ import { useToast } from "@/shared/components/ui/ToastProvider";
 import { quickAddToWatchlist } from "@/shared/components/watchlist/watchlistHelpers";
 import { ACTIVE_JOB_STATUSES, JOB_STATUS_BADGE } from "@/shared/constants/jobStatus";
 import { apiRequest } from "@/shared/api/client";
+import { cn } from "@/shared/utils/cn";
 import type { PatreonJobItem } from "@/webapp/types";
 
 const KIND_LABELS: Record<string, string> = {
@@ -82,7 +83,11 @@ export function PatreonJobList({
             return (
               <div
                 key={job.id}
-                className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)] p-3 flex flex-col gap-2"
+                className={cn(
+                  "rounded-[var(--radius-md)] bg-[var(--bg-inset)] p-3.5 flex flex-col gap-2",
+                  isActive && "bg-[var(--accent-tint)]",
+                  job.status === "failed" && "bg-[var(--status-red-tint)]/75",
+                )}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">

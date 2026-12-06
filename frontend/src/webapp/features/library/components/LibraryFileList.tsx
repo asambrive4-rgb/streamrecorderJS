@@ -37,7 +37,7 @@ export function LibraryFileList({
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-[12.5px]">
         <thead>
-          <tr className="border-b border-[var(--border)] text-[11.5px] text-[var(--text-tertiary)]">
+          <tr className="text-[11.5px] text-[var(--text-tertiary)]">
             {hasAnyConvertible && (
               <th className="py-2 pr-2 w-7">
                 <input
@@ -53,6 +53,7 @@ export function LibraryFileList({
                     onSelectionChange(next);
                   }}
                   aria-label="전체 선택"
+                  className="accent-[var(--accent)]"
                 />
               </th>
             )}
@@ -67,10 +68,10 @@ export function LibraryFileList({
             return (
               <tr
                 key={f.rel_path}
-                className="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-surface-hover)]"
+                className="rounded-[var(--radius-sm)] hover:bg-[var(--bg-inset)]/70 transition-colors"
               >
                 {hasAnyConvertible && (
-                  <td className="py-2 pr-2">
+                  <td className="py-2.5 pr-2">
                     {canConvert && (
                       <input
                         type="checkbox"
@@ -82,18 +83,19 @@ export function LibraryFileList({
                           onSelectionChange(next);
                         }}
                         aria-label={`${f.filename} 선택`}
+                        className="accent-[var(--accent)]"
                       />
                     )}
                   </td>
                 )}
-                <td className="py-2 pr-3">
+                <td className="py-2.5 pr-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {f.thumb_url && (
                       <img
                         src={f.thumb_url}
                         alt=""
                         loading="lazy"
-                        className="w-[64px] h-[36px] rounded object-cover shrink-0 border border-[var(--border)] bg-[var(--bg-inset)]"
+                        className="w-[64px] h-[36px] rounded-[var(--radius-xs)] object-cover shrink-0 bg-[var(--bg-inset)]"
                       />
                     )}
                     <div className="min-w-0">
@@ -188,14 +190,14 @@ export function LibraryFileList({
                       <AppIcon icon={AppIcons.folderOpen} size="sm" />
                     </IconButton>
                     <IconButton
-                      variant="ghost"
+                      variant="danger"
                       title="삭제"
                       aria-label="삭제"
-                      className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 w-auto h-auto px-1.5 py-1"
+                      className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 w-auto h-auto px-1.5 py-1 text-[var(--status-red-text)]"
                       disabled={Boolean(f.is_recording)}
                       onClick={() => onDeleteFile(f)}
                     >
-                      <AppIcon icon={AppIcons.delete} size="sm" className="text-[var(--status-red-text)]" />
+                      <AppIcon icon={AppIcons.delete} size="sm" />
                     </IconButton>
                   </div>
                 </td>

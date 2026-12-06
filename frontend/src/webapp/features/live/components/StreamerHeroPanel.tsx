@@ -75,22 +75,19 @@ export function StreamerHeroPanel({
   return (
     <section
       className={cn(
-        "rounded-[var(--radius-lg)] border bg-[var(--bg-surface)] overflow-hidden",
+        "rounded-[var(--radius-lg)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-hidden",
         getHeroBorderClass(selectedStatus),
       )}
     >
       {/* Integrated Top State Banner */}
       <div
         className={cn(
-          "px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b text-[12.5px]",
-          selectedStatus === "recording" &&
-            "bg-[var(--status-red-tint)] border-[var(--danger-border)]",
+          "px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]",
+          selectedStatus === "recording" && "bg-[var(--status-red-tint)]",
           (selectedStatus === "waiting" || selectedStatus === "waiting_connecting") &&
-            "bg-[var(--status-amber-tint)] border-[var(--amber-border)]",
-          selectedStatus === "live_unrecorded" &&
-            "bg-[var(--status-green-tint)] border-[var(--green-border)]",
-          (selectedStatus === "offline" || selectedStatus === "checking") &&
-            "bg-[var(--bg-inset)] border-[var(--border)]",
+            "bg-[var(--status-amber-tint)]",
+          selectedStatus === "live_unrecorded" && "bg-[var(--status-green-tint)]",
+          (selectedStatus === "offline" || selectedStatus === "checking") && "bg-[var(--bg-inset)]",
         )}
       >
         {selectedStatus === "recording" && (
@@ -98,7 +95,7 @@ export function StreamerHeroPanel({
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-red)] rec-dot-pulse shrink-0" />
               <span className="font-bold text-[var(--status-red-text)]">녹화 중</span>
-              <span className="mono text-[11.5px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface)]/80 text-[var(--status-red-text)] border border-[var(--danger-border)]">
+              <span className="mono text-[11.5px] font-semibold px-2 py-0.5 rounded-[var(--radius-xs)] bg-[var(--bg-surface)]/90 text-[var(--status-red-text)]">
                 Part #{pad2(selectedPartNum)}
               </span>
               <span className="text-[12px] font-semibold text-[var(--text-secondary)] tabular">
@@ -164,7 +161,7 @@ export function StreamerHeroPanel({
                   {selectedViewers.toLocaleString()}명
                 </span>
               )}
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--bg-surface)]/80 text-[var(--status-green-text)] border border-[var(--green-border)]">
+              <span className="px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-semibold bg-[var(--bg-surface)]/90 text-[var(--status-green-text)]">
                 미녹화
               </span>
             </div>
@@ -205,13 +202,8 @@ export function StreamerHeroPanel({
                   (selectedStatus === "waiting" || selectedStatus === "waiting_connecting") &&
                     "ring-2 ring-[var(--status-amber)]",
                   selectedStatus === "live_unrecorded" && "ring-2 ring-[var(--status-green)]",
-                  (selectedStatus === "offline" || selectedStatus === "checking") && "border-2",
+                  selectedStatus === "offline" && "opacity-80",
                 )}
-                style={
-                  selectedStatus === "offline" || selectedStatus === "checking"
-                    ? { borderColor: selected.color || "var(--border-strong)" }
-                    : undefined
-                }
               />
               {getAvatarDotClass(selectedStatus) && (
                 <span
@@ -225,7 +217,7 @@ export function StreamerHeroPanel({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[16px] font-bold tracking-tight m-0 truncate">
+                <h2 className="text-[17px] font-bold tracking-tight m-0 truncate">
                   {selected.name || selected.id}
                 </h2>
                 <a
@@ -283,7 +275,7 @@ export function StreamerHeroPanel({
               <button
                 type="button"
                 onClick={() => onToggleRec(selected.id)}
-                className="h-10 sm:h-[32px] px-3.5 sm:px-3 text-[13.5px] sm:text-[12.5px] font-semibold rounded-[var(--radius-sm)] inline-flex items-center justify-center gap-1.5 border border-[var(--amber-border)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] hover:bg-[var(--status-amber)] hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap select-none"
+                className="h-10 sm:h-[32px] px-3.5 sm:px-3 text-[13.5px] sm:text-[12.5px] font-semibold rounded-[var(--radius-sm)] inline-flex items-center justify-center gap-1.5 bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] hover:bg-[var(--status-amber)] hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap select-none"
               >
                 <AppIcon icon={AppIcons.close} size="sm" />
                 대기 취소
@@ -329,7 +321,7 @@ export function StreamerHeroPanel({
                 <Popover.Content
                   align="end"
                   sideOffset={6}
-                  className="z-[120] w-[150px] p-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] flex flex-col gap-0.5"
+                  className="z-[120] w-[164px] p-1.5 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] flex flex-col gap-0.5 outline-none"
                 >
                   <button
                     type="button"
@@ -337,7 +329,7 @@ export function StreamerHeroPanel({
                       onMoreOpenChange(false);
                       onEditStreamer(selected);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12.5px] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                    className="w-full min-h-[40px] sm:min-h-[34px] text-left px-3 py-1.5 rounded-[var(--radius-sm)] text-[13px] font-medium hover:bg-[var(--bg-inset)] cursor-pointer transition-colors"
                   >
                     정보 수정
                   </button>
@@ -347,7 +339,7 @@ export function StreamerHeroPanel({
                       onMoreOpenChange(false);
                       onDeleteStreamer(selected);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12.5px] text-[var(--status-red-text)] hover:bg-[var(--status-red-tint)] cursor-pointer"
+                    className="w-full min-h-[40px] sm:min-h-[34px] text-left px-3 py-1.5 rounded-[var(--radius-sm)] text-[13px] font-medium text-[var(--status-red-text)] hover:bg-[var(--status-red-tint)] cursor-pointer transition-colors"
                   >
                     스트리머 삭제
                   </button>
@@ -357,12 +349,12 @@ export function StreamerHeroPanel({
           </div>
         </div>
 
-        {/* State-Appropriate Telemetry Section */}
+        {/* State-Appropriate Telemetry Section (Inset Bed Cards) */}
         {selectedStatus === "recording" && selectedRec && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[var(--border)]">
-            <div className="px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-inset)] border border-[var(--border)]">
-              <div className="text-[11.5px] text-[var(--text-tertiary)]">녹화 경과 시간</div>
-              <div className="mono text-[18px] font-bold tabular mt-0.5">{selectedElapsed}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="px-3.5 py-2.5 rounded-[var(--radius-md)] bg-[var(--bg-inset)]">
+              <div className="text-[11.5px] font-medium text-[var(--text-tertiary)]">녹화 경과 시간</div>
+              <div className="mono text-[19px] font-bold tabular mt-0.5">{selectedElapsed}</div>
               <div className="text-[11.5px] font-medium text-[var(--status-red-text)] mt-0.5 tabular">
                 {selectedPartElapsed
                   ? `Part #${pad2(selectedPartNum)} · 현재 파트 ${selectedPartElapsed}`
@@ -370,9 +362,9 @@ export function StreamerHeroPanel({
               </div>
             </div>
 
-            <div className="px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-inset)] border border-[var(--border)]">
-              <div className="text-[11.5px] text-[var(--text-tertiary)]">현재 세그먼트 크기</div>
-              <div className="mono text-[18px] font-bold tabular mt-0.5">
+            <div className="px-3.5 py-2.5 rounded-[var(--radius-md)] bg-[var(--bg-inset)]">
+              <div className="text-[11.5px] font-medium text-[var(--text-tertiary)]">현재 세그먼트 크기</div>
+              <div className="mono text-[19px] font-bold tabular mt-0.5">
                 {formatBytes(selectedCurrentBytes)}
               </div>
               <div
@@ -383,9 +375,9 @@ export function StreamerHeroPanel({
               </div>
             </div>
 
-            <div className="px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-inset)] border border-[var(--border)]">
-              <div className="text-[11.5px] text-[var(--text-tertiary)]">세션 누적 용량</div>
-              <div className="mono text-[18px] font-bold tabular mt-0.5">
+            <div className="px-3.5 py-2.5 rounded-[var(--radius-md)] bg-[var(--bg-inset)]">
+              <div className="text-[11.5px] font-medium text-[var(--text-tertiary)]">세션 누적 용량</div>
+              <div className="mono text-[19px] font-bold tabular mt-0.5">
                 {formatBytes(selectedTotalBytes)}
               </div>
               <div className="text-[11.5px] text-[var(--text-secondary)] truncate mt-0.5">
@@ -396,7 +388,7 @@ export function StreamerHeroPanel({
         )}
 
         {(selectedStatus === "waiting" || selectedStatus === "waiting_connecting") && selectedRec && (
-          <div className="px-3.5 py-3 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--status-amber-tint)]/55 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="px-3.5 py-3 rounded-[var(--radius-md)] bg-[var(--status-amber-tint)]/55 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="text-[12.5px] text-[var(--text-primary)]">
               {selectedStatus === "waiting_connecting"
                 ? "방송이 켜진 것이 감지되었습니다. 스트림을 열어 첫 데이터를 수신하는 중입니다."
@@ -412,8 +404,8 @@ export function StreamerHeroPanel({
           </div>
         )}
 
-        {/* Config Summary Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] border border-[var(--border)] text-[12px] text-[var(--text-secondary)]">
+        {/* Config Summary Strip (Inset Bed) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] text-[12px] text-[var(--text-secondary)]">
           <span>
             화질 {config.quality || "best"} · 분할 {config.segment_duration || "01:00:00"} ·
             프록시 {config.use_adblock_proxy ? "ON" : "OFF"} · 자동MP4{" "}

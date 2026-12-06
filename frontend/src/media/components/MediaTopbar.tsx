@@ -36,8 +36,8 @@ export function MediaTopbar({
   onRefresh: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-30 bg-[var(--bg-surface)] border-b border-[var(--border)]">
-      <div className="max-w-[1380px] mx-auto px-3 sm:px-4 min-h-[48px] flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 py-1.5 md:py-0">
+    <header className="sticky top-0 z-30 bg-[var(--topbar-blur-bg)] backdrop-blur-md shadow-[var(--shadow-topbar)]">
+      <div className="max-w-[1380px] mx-auto px-3 sm:px-4 min-h-[52px] flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 py-2 md:py-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="inline-flex items-center justify-center text-[var(--accent)] shrink-0">
             <MediaBrandIcon />
@@ -53,7 +53,7 @@ export function MediaTopbar({
         <nav
           role="tablist"
           aria-label="화면 전환"
-          className="inline-flex items-stretch gap-1 h-[40px] md:h-[48px] shrink-0 mr-auto"
+          className="inline-flex items-center gap-1 min-h-[38px] md:min-h-[52px] shrink-0 mr-auto"
         >
           {[
             { key: "archive" as const, label: "보관함" },
@@ -68,16 +68,13 @@ export function MediaTopbar({
                 aria-selected={isActive}
                 onClick={() => onSelectTab(t.key)}
                 className={cn(
-                  "relative px-3.5 sm:px-3 inline-flex items-center text-[14px] sm:text-[13px] font-semibold cursor-pointer transition-colors",
+                  "h-9 sm:h-[34px] px-3.5 sm:px-3 rounded-[var(--radius-sm)] inline-flex items-center text-[14px] sm:text-[13px] font-semibold cursor-pointer transition-colors",
                   isActive
-                    ? "text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                    ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]",
                 )}
               >
                 <span>{t.label}</span>
-                {isActive && (
-                  <span className="absolute left-1.5 right-1.5 bottom-0 h-[2px] rounded-t bg-[var(--accent)]" />
-                )}
               </button>
             );
           })}

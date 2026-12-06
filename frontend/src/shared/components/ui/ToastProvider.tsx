@@ -1,3 +1,5 @@
+// 역할: 앱 전역 플로팅 토스트 알림 제공자 및 상태 도트 스타일
+
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
 import { cn } from "@/shared/utils/cn";
 
@@ -74,14 +76,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[var(--radius-md)] border bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-popover)] text-[13px] transition-all duration-200",
-              t.type === "ok" && "border-l-[3px] border-[var(--border-strong)] border-l-[var(--status-green)]",
-              t.type === "warn" && "border-l-[3px] border-[var(--border-strong)] border-l-[var(--status-amber)]",
-              t.type === "err" && "border-l-[3px] border-[var(--border-strong)] border-l-[var(--status-red)]",
+              "pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-popover)] text-[13px] transition-all duration-200",
               t.leaving ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0",
             )}
           >
-            <span className="leading-snug break-words">{t.message}</span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={cn(
+                  "w-2 h-2 rounded-full shrink-0",
+                  t.type === "ok" && "bg-[var(--status-green)]",
+                  t.type === "warn" && "bg-[var(--status-amber)]",
+                  t.type === "err" && "bg-[var(--status-red)]",
+                )}
+              />
+              <span className="leading-snug break-words">{t.message}</span>
+            </div>
             {t.action && (
               <button
                 type="button"
@@ -89,7 +98,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   t.action?.onClick();
                   dismissToast(t.id);
                 }}
-                className="shrink-0 px-2 py-1 rounded-[var(--radius-sm)] bg-[var(--accent-tint)] text-[var(--accent-text)] font-semibold text-[12px] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+                className="shrink-0 px-2.5 py-1 rounded-[var(--radius-xs)] bg-[var(--accent-container)] text-[var(--accent-on-container)] font-semibold text-[12px] hover:bg-[var(--accent)] hover:text-[var(--accent-on)] transition-colors cursor-pointer"
               >
                 {t.action.label}
               </button>

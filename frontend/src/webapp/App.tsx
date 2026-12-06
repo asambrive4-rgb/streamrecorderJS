@@ -312,13 +312,13 @@ function DashboardShell() {
 
       {shuttingDownBanner && (
         <div className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 mt-3">
-          <div className="px-4 py-3 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] text-[13px] font-semibold">
+          <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] text-[13px] font-semibold">
             {shuttingDownBanner}
           </div>
         </div>
       )}
 
-      <main className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 py-3.5 flex-1">
+      <main className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 py-4 flex-1">
         {activeTab === "live" && (
           <LiveTab
             state={state}

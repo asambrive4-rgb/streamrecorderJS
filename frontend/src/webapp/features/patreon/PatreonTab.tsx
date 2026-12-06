@@ -134,13 +134,13 @@ export function PatreonTab({
           />
 
           {state.patreon_creators.length > 0 && (
-            <Panel className="gap-2">
-              <strong className="text-[14px]">최근 크리에이터</strong>
+            <Panel className="gap-2.5">
+              <strong className="text-[14.5px]">최근 크리에이터</strong>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {state.patreon_creators.map((c) => (
                   <div
                     key={c.key}
-                    className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)] p-2.5 flex items-center justify-between gap-2"
+                    className="rounded-[var(--radius-md)] bg-[var(--bg-inset)] p-3 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold text-[13px] truncate">

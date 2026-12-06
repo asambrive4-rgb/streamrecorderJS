@@ -77,18 +77,18 @@ function StreamerModalForm({
               type="button"
               aria-label={`색상 ${c}`}
               onClick={() => setColor(c)}
-              className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer transition-transform ${
-                color === c
-                  ? "scale-115 ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-surface)]"
-                  : "opacity-80 hover:opacity-100"
+              className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer transition-transform inline-flex items-center justify-center ${
+                color === c ? "scale-120 shadow-[var(--shadow-subtle)]" : "opacity-75 hover:opacity-100"
               }`}
               style={{ backgroundColor: c }}
-            />
+            >
+              {color === c && <span className="w-2 h-2 rounded-full bg-white" />}
+            </button>
           ))}
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+      <div className="flex justify-end gap-2 pt-2">
         <Button
           variant="secondary"
           size="md"

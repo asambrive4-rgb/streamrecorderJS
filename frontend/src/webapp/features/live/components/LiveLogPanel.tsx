@@ -37,8 +37,8 @@ export function LiveLogPanel({
   }, [logs, expanded]);
 
   return (
-    <Panel className="overflow-hidden">
-      <div className="px-3 py-2 flex items-center justify-between gap-2">
+    <Panel className="p-0 gap-0 overflow-hidden">
+      <div className="px-4 py-2.5 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onToggleExpanded}
@@ -49,7 +49,7 @@ export function LiveLogPanel({
             size="sm"
             className="text-[var(--text-secondary)]"
           />
-          <span className="text-[12.5px] font-bold shrink-0">주요 기록</span>
+          <span className="text-[13px] font-bold shrink-0">주요 기록</span>
           <span className="mono text-[11.5px] text-[var(--text-tertiary)] truncate">
             {latestLog ? `[${latestLog.ts}] ${latestLog.msg}` : "기록이 없습니다"}
           </span>
@@ -74,7 +74,7 @@ export function LiveLogPanel({
             const el = e.currentTarget;
             nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
           }}
-          className="h-[156px] overflow-y-auto px-3 py-2 border-t border-[var(--border)] bg-[var(--bg-inset)] mono text-[11.5px] leading-relaxed text-[var(--text-secondary)]"
+          className="h-[156px] overflow-y-auto mx-3 mb-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--bg-inset)] mono text-[11.5px] leading-relaxed text-[var(--text-secondary)]"
         >
           {visibleLogs.length === 0 ? (
             <div className="text-[var(--text-tertiary)]">아직 기록이 없습니다.</div>
@@ -111,7 +111,7 @@ export function ActiveSessionsStrip({
   const footerWaitingCount = recordings.length - footerRecordingCount;
 
   return (
-    <Panel className="p-2.5 flex flex-wrap items-center gap-2">
+    <Panel className="p-3 flex-row flex-wrap items-center gap-2">
       <span className="text-[12px] font-bold text-[var(--text-secondary)] px-1 inline-flex items-center gap-2">
         <span>진행 중 세션</span>
         {footerRecordingCount > 0 && (
@@ -134,10 +134,10 @@ export function ActiveSessionsStrip({
           <div
             key={r.streamer_id}
             className={cn(
-              "inline-flex items-center gap-2 px-2.5 py-1 rounded-full border text-[12px]",
+              "inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-sm)] ring-[1.5px] ring-inset text-[12px]",
               isActiveRec
-                ? "border-[var(--danger-border)] bg-[var(--status-red-tint)]"
-                : "border-[var(--amber-border)] bg-[var(--status-amber-tint)]",
+                ? "ring-[var(--danger-border)] bg-[var(--status-red-tint)]"
+                : "ring-[var(--amber-border)] bg-[var(--status-amber-tint)]",
             )}
           >
             <span

@@ -45,23 +45,33 @@ export function WatchlistFilters({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)]">
-        {platforms.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            onClick={() => onSelectPlatform(p.key)}
-            className={cn(
-              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
-              activePlatform === p.key
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
-            )}
-          >
-            <span>{p.label}</span>
-            <span className="tabular text-[11px] text-[var(--text-tertiary)]">{p.count}</span>
-          </button>
-        ))}
+      <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--bg-inset)]">
+        {platforms.map((p) => {
+          const isSel = activePlatform === p.key;
+          return (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => onSelectPlatform(p.key)}
+              className={cn(
+                "px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
+                isSel
+                  ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+              )}
+            >
+              <span>{p.label}</span>
+              <span
+                className={cn(
+                  "tabular text-[11px]",
+                  isSel ? "text-[var(--accent-on)]/80" : "text-[var(--text-tertiary)]",
+                )}
+              >
+                {p.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
@@ -69,7 +79,7 @@ export function WatchlistFilters({
           <AppIcon
             icon={AppIcons.search}
             size="sm"
-            className="text-[var(--text-tertiary)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
           />
           <Input
             uiSize="sm"
@@ -77,7 +87,7 @@ export function WatchlistFilters({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="제목 · 채널 · 메모 검색"
-            className="h-10 sm:h-8 pl-8 pr-2.5 w-full sm:w-[190px] text-[14px] sm:text-[12.5px]"
+            className="h-10 sm:h-8 pl-8 pr-3 w-full sm:w-[190px] text-[14px] sm:text-[12.5px]"
           />
         </div>
 
@@ -99,7 +109,7 @@ export function WatchlistFilters({
           onClick={onToggleView}
           title={viewMode === "grid" ? "리스트 보기로 전환" : "그리드 보기로 전환"}
           aria-label={viewMode === "grid" ? "리스트 보기로 전환" : "그리드 보기로 전환"}
-          className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer shrink-0"
+          className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer shrink-0"
         >
           <AppIcon icon={viewMode === "grid" ? AppIcons.list : AppIcons.layoutGrid} size="md" />
         </button>
@@ -109,7 +119,7 @@ export function WatchlistFilters({
             <button
               type="button"
               aria-label="더보기 메뉴"
-              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer shrink-0"
+              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer shrink-0"
             >
               <AppIcon icon={AppIcons.moreHorizontal} size="md" />
             </button>
@@ -118,25 +128,25 @@ export function WatchlistFilters({
             <DropdownMenu.Content
               align="end"
               sideOffset={6}
-              className="z-[160] min-w-[190px] p-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] text-[14px] sm:text-[13px]"
+              className="z-[160] min-w-[196px] p-1.5 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] text-[14px] sm:text-[13px] outline-none"
             >
               <DropdownMenu.Item
                 onSelect={onCreateFolder}
-                className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-2.5 sm:px-2.5 sm:py-2 rounded-[var(--radius-sm)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] outline-none cursor-pointer"
+                className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-2.5 sm:px-2.5 sm:py-2 rounded-[var(--radius-sm)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)] outline-none cursor-pointer"
               >
                 <AppIcon icon={AppIcons.folderPlus} size="sm" className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--text-secondary)]" />
                 <span>+ 새 폴더 만들기</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={onExportJson}
-                className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-2.5 sm:px-2.5 sm:py-2 rounded-[var(--radius-sm)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] outline-none cursor-pointer"
+                className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-2.5 sm:px-2.5 sm:py-2 rounded-[var(--radius-sm)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)] outline-none cursor-pointer"
               >
                 <AppIcon icon={AppIcons.download} size="sm" className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--text-secondary)]" />
                 <span>JSON 백업 내보내기</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={() => importRef.current?.click()}
-                className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-2.5 sm:px-2.5 sm:py-2 rounded-[var(--radius-sm)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] outline-none cursor-pointer"
+                className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-2.5 sm:px-2.5 sm:py-2 rounded-[var(--radius-sm)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)] outline-none cursor-pointer"
               >
                 <AppIcon icon={AppIcons.upload} size="sm" className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--text-secondary)]" />
                 <span>JSON 백업 가져오기</span>

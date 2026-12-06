@@ -15,7 +15,6 @@ import {
 import {
   getAvatarDotClass,
   getAvatarRingClass,
-  getRowRailClass,
   getRowSurfaceClass,
   getSidebarBadge,
 } from "../liveStyles";
@@ -42,11 +41,11 @@ export function StreamerSidebar({
   onToggleRec: (sid: string) => void;
 }) {
   return (
-    <aside className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden">
-      <div className="px-3 py-2.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
+    <aside className="rounded-[var(--radius-lg)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-hidden">
+      <div className="px-3.5 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-bold text-[13.5px]">스트리머</span>
-          <span className="text-[11.5px] font-semibold text-[var(--text-tertiary)] tabular">
+          <span className="font-bold text-[14.5px] tracking-tight">스트리머</span>
+          <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-[var(--bg-inset)] text-[11px] font-semibold text-[var(--text-secondary)] tabular">
             {streamers.length}
           </span>
         </div>
@@ -66,8 +65,8 @@ export function StreamerSidebar({
         </div>
       </div>
 
-      {/* Compact Status Summary Bar */}
-      <div className="border-b border-[var(--border)] bg-[var(--bg-inset)] px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] tabular">
+      {/* Compact Status Summary Bar (Inset Bed) */}
+      <div className="mx-2.5 mb-2 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] tabular">
         {counts.recordingCount === 0 &&
         counts.waitingCount === 0 &&
         counts.liveUnrecordedCount === 0 ? (
@@ -96,7 +95,7 @@ export function StreamerSidebar({
         )}
       </div>
 
-      <div className="p-1.5 flex flex-col gap-1 max-h-[540px] overflow-y-auto">
+      <div className="px-2 pb-2 flex flex-col gap-1.5 max-h-[540px] overflow-y-auto">
         {streamers.length === 0 ? (
           <div className="py-8 px-3 text-center text-[12px] text-[var(--text-tertiary)]">
             등록된 스트리머가 없습니다.
@@ -106,8 +105,7 @@ export function StreamerSidebar({
             const isSel = selectedId === s.id;
             const rec = recMap.get(s.id);
             const status = resolveStreamerStatus(s, rec);
-            const railClass = getRowRailClass(status, isSel);
-            const badge = getSidebarBadge(status);
+            const badge = getSidebarBadge(status, isSel);
             const avatarDotClass = getAvatarDotClass(status);
             const viewers = getStreamerViewers(s);
             const recentLbl =
@@ -148,18 +146,10 @@ export function StreamerSidebar({
               <div
                 key={s.id}
                 className={cn(
-                  "relative flex items-center gap-2 px-2 py-1.5 rounded-[var(--radius-md)] transition-colors",
+                  "relative flex items-center gap-2 px-2.5 py-2 rounded-[var(--radius-md)] transition-colors",
                   getRowSurfaceClass(status, isSel),
                 )}
               >
-                {railClass && (
-                  <span
-                    className={cn(
-                      "absolute left-0 top-1.5 bottom-1.5 w-[3.5px] rounded-r",
-                      railClass,
-                    )}
-                  />
-                )}
                 <button
                   type="button"
                   onClick={() => onSelectStreamer(s.id)}
@@ -177,7 +167,8 @@ export function StreamerSidebar({
                     {avatarDotClass && (
                       <span
                         className={cn(
-                          "absolute -right-0.5 -bottom-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[var(--bg-surface)]",
+                          "absolute -right-0.5 -bottom-0.5 w-2.5 h-2.5 rounded-full ring-2",
+                          isSel ? "ring-[var(--accent)]" : "ring-[var(--bg-inset)]",
                           avatarDotClass,
                         )}
                       />
@@ -186,11 +177,18 @@ export function StreamerSidebar({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-semibold text-[13px] truncate">{displayName}</span>
+                      <span
+                        className={cn(
+                          "font-semibold text-[13px] truncate",
+                          isSel ? "text-[var(--accent-on)] font-bold" : "text-[var(--text-primary)]",
+                        )}
+                      >
+                        {displayName}
+                      </span>
                       {badge && (
                         <span
                           className={cn(
-                            "px-1.5 py-px rounded-full text-[10px] font-bold leading-[14px] shrink-0",
+                            "px-1.5 py-px rounded-[6px] text-[10px] font-bold leading-[15px] shrink-0",
                             badge.className,
                           )}
                         >
@@ -198,7 +196,12 @@ export function StreamerSidebar({
                         </span>
                       )}
                     </div>
-                    <div className={cn("text-[11.5px] truncate tabular mt-0.5", subToneClass)}>
+                    <div
+                      className={cn(
+                        "text-[11.5px] truncate tabular mt-0.5",
+                        isSel ? "text-[var(--accent-on)]/80 font-medium" : subToneClass,
+                      )}
+                    >
                       {sub}
                     </div>
                   </div>
@@ -226,15 +229,21 @@ export function StreamerSidebar({
                   }
                   onClick={() => onToggleRec(s.id)}
                   className={cn(
-                    "w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer border",
+                    "w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer",
                     status === "recording" &&
-                      "bg-[var(--status-red)] text-white border-transparent hover:bg-[var(--status-red-hover)]",
+                      "bg-[var(--status-red)] text-white hover:bg-[var(--status-red-hover)]",
                     (status === "waiting" || status === "waiting_connecting") &&
-                      "bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] border-[var(--amber-border)] hover:bg-[var(--status-amber)] hover:text-white",
+                      (isSel
+                        ? "bg-[var(--bg-surface)] text-[var(--status-amber-text)] hover:bg-[var(--status-amber)] hover:text-white"
+                        : "bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] hover:bg-[var(--status-amber)] hover:text-white"),
                     status === "live_unrecorded" &&
-                      "bg-[var(--status-green-tint)] text-[var(--status-green-text)] border-[var(--green-border)] hover:bg-[var(--status-green)] hover:text-white",
+                      (isSel
+                        ? "bg-[var(--bg-surface)] text-[var(--status-green-text)] hover:bg-[var(--status-green)] hover:text-white"
+                        : "bg-[var(--status-green-tint)] text-[var(--status-green-text)] hover:bg-[var(--status-green)] hover:text-white"),
                     (status === "offline" || status === "checking") &&
-                      "bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+                      (isSel
+                        ? "bg-[var(--accent-on)]/15 text-[var(--accent-on)] hover:bg-[var(--accent-on)]/25"
+                        : "bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"),
                   )}
                 >
                   {status === "recording" ? (

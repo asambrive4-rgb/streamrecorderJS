@@ -235,7 +235,7 @@ export function WatchlistQuickAdd({
   };
 
   return (
-    <Panel className="p-3">
+    <Panel className="p-3.5 gap-2.5">
       {!batchMode ? (
         <form
           onSubmit={(e) => {
@@ -311,7 +311,7 @@ export function WatchlistQuickAdd({
             {PLATFORM_META[detected.platform]?.label ?? "기타"}
           </span>
           {detected.isPlaylist && (
-            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border)] text-[11px]">
+            <span className="px-2 py-0.5 rounded-[var(--radius-xs)] bg-[var(--bg-inset)] text-[11px] font-medium">
               재생목록/컬렉션
             </span>
           )}
@@ -320,7 +320,7 @@ export function WatchlistQuickAdd({
       )}
 
       {showExtra && (
-        <div className="pt-2 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
+        <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
           <FieldLabel label="스트리머 / 채널" className="text-[11.5px]">
             <Input
               uiSize="sm"

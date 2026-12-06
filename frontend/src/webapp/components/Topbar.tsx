@@ -131,7 +131,7 @@ export function Topbar({
       key: "vod",
       label: "VOD 복구",
       badge: vodActive > 0 ? vodActive : null,
-      badgeTone: "bg-[var(--accent)] text-white",
+      badgeTone: "bg-[var(--accent)] text-[var(--accent-on)]",
     },
     {
       key: "patreon",
@@ -151,14 +151,14 @@ export function Topbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[var(--bg-surface)] border-b border-[var(--border)]">
-        <div className="max-w-[1380px] mx-auto px-3 sm:px-4 min-h-[48px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+      <header className="sticky top-0 z-40 bg-[var(--topbar-blur-bg)] backdrop-blur-md shadow-[var(--shadow-topbar)]">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-4 min-h-[52px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 py-1.5 sm:py-0">
           {/* Brand */}
           <div className="flex items-center gap-2 shrink-0 text-[var(--text-primary)]">
             <div className="inline-flex items-center justify-center text-[var(--accent)]">
               <RecorderBrandIcon />
             </div>
-            <span className="hidden lg:inline font-bold text-[14.5px] tracking-tight whitespace-nowrap">
+            <span className="hidden lg:inline font-bold text-[15px] tracking-tight whitespace-nowrap">
               통합 레코더
             </span>
           </div>
@@ -167,7 +167,7 @@ export function Topbar({
           <nav
             role="tablist"
             aria-label="메인 메뉴"
-            className="order-3 sm:order-none w-full sm:w-auto flex items-stretch gap-0.5 h-[40px] sm:h-[48px] overflow-x-auto no-scrollbar border-t sm:border-t-0 border-[var(--border)]"
+            className="order-3 sm:order-none w-full sm:w-auto flex items-center gap-1 py-1 sm:py-0 min-h-[40px] sm:min-h-[52px] overflow-x-auto no-scrollbar"
           >
             {tabs.map((t) => {
               const isActive = activeTab === t.key;
@@ -179,25 +179,24 @@ export function Topbar({
                   aria-selected={isActive}
                   onClick={() => onSelectTab(t.key)}
                   className={cn(
-                    "relative px-2.5 lg:px-3 inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0",
+                    "relative h-8 sm:h-[34px] px-3 rounded-[var(--radius-sm)] inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0",
                     isActive
-                      ? "text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                      ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]",
                   )}
                 >
                   <span>{t.label}</span>
                   {t.badge !== null && t.badge !== undefined && (
                     <span
                       className={cn(
-                        "px-1.5 py-0.2 rounded-full text-[10.5px] font-bold tabular leading-[16px]",
-                        t.badgeTone,
+                        "px-1.5 py-px rounded-full text-[10.5px] font-bold tabular leading-[16px]",
+                        isActive && t.key === "vod"
+                          ? "bg-[var(--accent-on)]/20 text-[var(--accent-on)]"
+                          : t.badgeTone,
                       )}
                     >
                       {t.badge}
                     </span>
-                  )}
-                  {isActive && (
-                    <span className="absolute left-1.5 right-1.5 bottom-0 h-[2px] rounded-t bg-[var(--accent)]" />
                   )}
                 </button>
               );
@@ -221,10 +220,10 @@ export function Topbar({
                   type="button"
                   title="서버 상태 및 고정 주소 확인·관리"
                   className={cn(
-                    "h-9 sm:h-7 px-3 sm:px-2.5 inline-flex items-center gap-1.5 rounded-full text-[13px] sm:text-[12px] font-semibold border transition-colors cursor-pointer",
+                    "h-9 sm:h-8 px-3 sm:px-2.5 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer",
                     ms.running
-                      ? "bg-[var(--status-green-tint)] border-[rgba(48,164,108,0.35)] text-[var(--status-green-text)]"
-                      : "bg-[var(--bg-inset)] border-[var(--border-strong)] text-[var(--text-primary)]",
+                      ? "bg-[var(--status-green-tint)] text-[var(--status-green-text)]"
+                      : "bg-[var(--bg-inset)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]",
                   )}
                 >
                   <span
@@ -241,19 +240,19 @@ export function Topbar({
                 <Popover.Content
                   align="end"
                   sideOffset={8}
-                  className="z-[120] w-[320px] rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-popover)] p-3 flex flex-col gap-2.5"
+                  className="z-[120] w-[332px] rounded-[var(--radius-lg)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-popover)] p-4 flex flex-col gap-3.5 outline-none"
                 >
                   {/* Recorder server */}
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between text-[12.5px]">
                       <strong>트위치 통합 레코더</strong>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-green-tint)] text-[var(--status-green-text)]">
+                      <span className="px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-semibold bg-[var(--status-green-tint)] text-[var(--status-green-text)]">
                         실행 중
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] border border-[var(--border)]">
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)]">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+                        <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
                           PC
                         </span>
                         <code className="mono text-[11.5px] truncate">{recUrl}</code>
@@ -265,15 +264,13 @@ export function Topbar({
                     </div>
                   </div>
 
-                  <div className="h-px bg-[var(--border)]" />
-
                   {/* Media server */}
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between text-[12.5px]">
                       <strong>서버 영상 보관함</strong>
                       <span
                         className={cn(
-                          "px-2 py-0.5 rounded-full text-[11px] font-semibold",
+                          "px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-semibold",
                           ms.running
                             ? "bg-[var(--status-green-tint)] text-[var(--status-green-text)]"
                             : "bg-[var(--bg-inset)] text-[var(--text-tertiary)]",
@@ -321,10 +318,10 @@ export function Topbar({
                         ].map((row) => (
                           <div
                             key={row.label}
-                            className="flex items-center justify-between gap-2 px-2 py-1 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] border border-[var(--border)]"
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)]"
                           >
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--text-secondary)] shrink-0">
+                              <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface)] text-[var(--text-secondary)] shrink-0">
                                 {row.label}
                               </span>
                               <code className="mono text-[11.5px] truncate">{row.url}</code>
@@ -342,9 +339,7 @@ export function Topbar({
                     )}
                   </div>
 
-                  <div className="h-px bg-[var(--border)]" />
-
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 pt-1">
                     <span className="text-[11px] text-[var(--text-tertiary)]">트레이 아이콘에서도 제어</span>
                     <div className="flex items-center gap-1.5">
                       <Button
@@ -386,7 +381,7 @@ export function Topbar({
               onClick={onToggleTheme}
               title="테마 전환 (다크 / 라이트)"
               aria-label="테마 전환"
-              className="h-10 sm:h-8 px-3 sm:px-2 inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-inset)] text-[12.5px] sm:text-[11.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="h-10 sm:h-8 px-3 sm:px-2.5 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] text-[12.5px] sm:text-[12px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               {resolvedTheme === "light" ? (
                 <AppIcon icon={AppIcons.sun} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
@@ -400,8 +395,8 @@ export function Topbar({
       </header>
 
       {missingTools.length > 0 && (
-        <div className="max-w-[1380px] mx-auto px-3 sm:px-4 mt-2.5">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] text-[12.5px] font-semibold">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-4 mt-3">
+          <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-[var(--radius-md)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] text-[12.5px] font-semibold">
             <AppIcon icon={AppIcons.alert} size="md" />
             <span>감지되지 않은 필수 도구: {missingTools.join(", ")} (설정 탭에서 경로 및 상태를 확인하세요)</span>
           </div>

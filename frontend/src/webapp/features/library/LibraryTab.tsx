@@ -203,7 +203,7 @@ export function LibraryTab({
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex p-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)] gap-1">
+          <div className="inline-flex p-1 rounded-[var(--radius-md)] bg-[var(--bg-inset)] gap-1">
             {[
               { key: "all", label: "전체" },
               { key: "pending_ts", label: "미변환 TS" },
@@ -214,9 +214,9 @@ export function LibraryTab({
                 type="button"
                 onClick={() => setTypeFilter(t.key as "all" | "pending_ts" | "mp4")}
                 className={cn(
-                  "px-3 py-2 sm:px-2.5 sm:py-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold cursor-pointer transition-colors",
+                  "px-3 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold cursor-pointer transition-colors",
                   typeFilter === t.key
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
+                    ? "bg-[var(--accent)] text-[var(--accent-on)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                 )}
               >
@@ -229,7 +229,7 @@ export function LibraryTab({
             <AppIcon
               icon={AppIcons.search}
               size="sm"
-              className="text-[var(--text-tertiary)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             />
             <Input
               uiSize="sm"
@@ -237,7 +237,7 @@ export function LibraryTab({
               value={rawSearch}
               onChange={(e) => setRawSearch(e.target.value)}
               placeholder="파일명 · 스트리머 검색"
-              className="h-10 sm:h-8 pl-8 pr-2.5 w-full sm:w-[210px] text-[14px] sm:text-[12.5px]"
+              className="h-10 sm:h-8 pl-8 pr-3 w-full sm:w-[210px] text-[14px] sm:text-[12.5px]"
             />
           </div>
         </div>
@@ -250,10 +250,10 @@ export function LibraryTab({
               setSelectedPaths(new Set());
             }}
             className={cn(
-              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer",
+              "px-3 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer",
               streamerFilter === "all"
-                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
+                ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                : "bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
             )}
           >
             전체
@@ -267,10 +267,10 @@ export function LibraryTab({
                 setSelectedPaths(new Set());
               }}
               className={cn(
-                "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border cursor-pointer inline-flex items-center gap-1",
+                "px-3 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
                 streamerFilter === s.id
-                  ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                  : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
+                  ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                  : "bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
               )}
             >
               <span>{s.name || s.id}</span>

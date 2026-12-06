@@ -228,7 +228,7 @@ function WatchlistEditForm({
           />
         </div>
         {thumbnail && (
-          <div className="mt-1 rounded-[var(--radius-sm)] overflow-hidden border border-[var(--border)] bg-[var(--bg-inset)] w-[180px] aspect-video">
+          <div className="mt-1 rounded-[var(--radius-sm)] overflow-hidden bg-[var(--bg-inset)] w-[180px] aspect-video">
             <img src={thumbnail} alt="미리보기" className="w-full h-full object-cover" />
           </div>
         )}
@@ -244,7 +244,7 @@ function WatchlistEditForm({
         />
       </FieldLabel>
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+      <div className="flex justify-end gap-2 pt-2">
         <Button
           variant="secondary"
           size="md"
@@ -370,18 +370,18 @@ function WatchlistFolderForm({
               type="button"
               aria-label={`색상 ${c}`}
               onClick={() => setColor(c)}
-              className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer transition-transform ${
-                color === c
-                  ? "scale-115 ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-surface)]"
-                  : "opacity-80 hover:opacity-100"
+              className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer transition-transform inline-flex items-center justify-center ${
+                color === c ? "scale-120 shadow-[var(--shadow-subtle)]" : "opacity-75 hover:opacity-100"
               }`}
               style={{ backgroundColor: c }}
-            />
+            >
+              {color === c && <span className="w-2 h-2 rounded-full bg-white" />}
+            </button>
           ))}
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+      <div className="flex justify-end gap-2 pt-2">
         <Button
           variant="secondary"
           size="md"

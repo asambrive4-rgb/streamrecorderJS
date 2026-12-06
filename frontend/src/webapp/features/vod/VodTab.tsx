@@ -168,10 +168,10 @@ export function VodTab({
                   key={s.id}
                   type="button"
                   onClick={() => openSullyGnome(s.id)}
-                  className="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--bg-inset)] hover:border-[var(--accent)] text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] hover:bg-[var(--accent-container)] hover:text-[var(--accent-on-container)] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <span>{s.name || s.id}</span>
-                  <AppIcon icon={AppIcons.externalLink} size="xs" className="text-[var(--text-tertiary)]" />
+                  <AppIcon icon={AppIcons.externalLink} size="xs" className="opacity-60" />
                 </button>
               ))}
             </div>
@@ -184,7 +184,7 @@ export function VodTab({
                 placeholder="직접 트위치 ID 입력"
                 className="flex-1 min-w-0"
               />
-              <Button type="submit" size="sm" variant="secondary" className="h-8">
+              <Button type="submit" size="sm" variant="secondary">
                 열기
               </Button>
             </form>

@@ -13,7 +13,7 @@ export function ConverterStatusBanner({ converter, onCancel }: ConverterBannerPr
   const pct = Math.min(100, Math.max(0, Number(converter.progress || 0)));
 
   return (
-    <Panel className="border-[rgba(48,164,108,0.4)] bg-[var(--status-green-tint)] gap-2">
+    <Panel className="bg-[var(--status-green-tint)] gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Badge tone="green">MP4 변환 중</Badge>
@@ -28,7 +28,7 @@ export function ConverterStatusBanner({ converter, onCancel }: ConverterBannerPr
           </Button>
         </div>
       </div>
-      <ProgressBar value={pct} tone="green" className="bg-black/20" />
+      <ProgressBar value={pct} tone="green" className="bg-[var(--bg-surface)]/45" />
     </Panel>
   );
 }
@@ -49,8 +49,8 @@ export function ConverterActionBar({
   if (unconvertedCount === 0 && selectedCount === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)]">
-      <span className="text-[12.5px] text-[var(--text-secondary)] tabular">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[var(--radius-md)] bg-[var(--bg-inset)]">
+      <span className="text-[12.5px] font-medium text-[var(--text-secondary)] tabular">
         미변환 TS {unconvertedCount}개 · 선택됨 {selectedCount}개
       </span>
       <div className="flex items-center gap-2">

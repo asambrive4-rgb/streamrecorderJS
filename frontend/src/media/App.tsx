@@ -205,7 +205,7 @@ function MediaShell() {
         onRefresh={() => void refetch()}
       />
 
-      <main className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 py-3.5 flex-1">
+      <main className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 py-4 flex-1">
         {activeTab === "archive" ? (
           <ArchiveView
             streamers={libraryData?.streamers ?? []}

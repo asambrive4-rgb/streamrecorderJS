@@ -13,9 +13,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         ref={ref}
         className={cn(
-          "w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:opacity-60 disabled:cursor-not-allowed",
-          uiSize === "sm" && "h-10 sm:h-8 px-2.5 text-[14px] sm:text-[12.5px]",
-          uiSize === "md" && "h-10 sm:h-9 px-3 text-[14px] sm:text-[13px]",
+          "w-full rounded-[var(--radius-sm)] border-0 bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:bg-[var(--bg-inset-hover)] transition-colors duration-150 disabled:opacity-55 disabled:cursor-not-allowed",
+          uiSize === "sm" && "h-10 sm:h-8 px-3 text-[14px] sm:text-[12.5px]",
+          uiSize === "md" && "h-10 sm:h-9 px-3.5 text-[14px] sm:text-[13px]",
           className,
         )}
         {...props}
@@ -33,7 +33,7 @@ export const Textarea = React.forwardRef<
     <textarea
       ref={ref}
       className={cn(
-        "w-full p-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[12.5px] outline-none focus:border-[var(--accent)] resize-y",
+        "w-full p-3 rounded-[var(--radius-sm)] border-0 bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] text-[14px] sm:text-[12.5px] outline-none focus:bg-[var(--bg-inset-hover)] transition-colors duration-150 resize-y",
         className,
       )}
       {...props}
@@ -52,8 +52,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       <select
         ref={ref}
         className={cn(
-          "rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] cursor-pointer",
-          uiSize === "sm" && "h-10 sm:h-8 px-2.5 sm:px-2 text-[14px] sm:text-[12.5px]",
+          "rounded-[var(--radius-sm)] border-0 bg-[var(--bg-inset)] text-[var(--text-primary)] outline-none focus:bg-[var(--bg-inset-hover)] transition-colors duration-150 cursor-pointer",
+          uiSize === "sm" && "h-10 sm:h-8 px-2.5 text-[14px] sm:text-[12.5px]",
           uiSize === "md" && "h-10 sm:h-9 px-3 text-[14px] sm:text-[13px]",
           className,
         )}

@@ -13,14 +13,14 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   return (
-    <Panel className="p-4 gap-3">
+    <Panel className="p-5 gap-3.5">
       {actions ? (
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[14px] font-bold m-0">{title}</h3>
+          <h3 className="text-[15px] font-bold tracking-tight m-0">{title}</h3>
           {actions}
         </div>
       ) : (
-        <h3 className="text-[14px] font-bold m-0">{title}</h3>
+        <h3 className="text-[15px] font-bold tracking-tight m-0">{title}</h3>
       )}
       {children}
     </Panel>
@@ -37,10 +37,10 @@ export function SettingSwitchRow({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-0.5">
-      <span className="text-[13px] text-[var(--text-primary)]">{label}</span>
+    <label className="flex items-center justify-between gap-3 px-3 -mx-3 min-h-[44px] sm:min-h-[40px] rounded-[var(--radius-sm)] hover:bg-[var(--bg-inset)]/75 transition-colors cursor-pointer select-none">
+      <span className="text-[13.5px] text-[var(--text-primary)]">{label}</span>
       <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
-    </div>
+    </label>
   );
 }
 
@@ -52,7 +52,7 @@ export function SettingFieldRow({
   children: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
+    <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
       <span>{label}</span>
       {children}
     </label>

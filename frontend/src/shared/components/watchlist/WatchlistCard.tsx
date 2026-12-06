@@ -80,12 +80,11 @@ export function WatchlistCard({
       onDragLeave={() => setDragPos(null)}
       onDrop={handleDrop}
       className={cn(
-        "relative rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors",
+        "relative rounded-[var(--radius-md)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] hover:bg-[var(--bg-surface-hover)] transition-colors",
         viewMode === "list"
-          ? "flex items-center gap-3 p-2.5"
+          ? "flex items-center gap-3 p-3"
           : "flex flex-col overflow-hidden",
-        dragPos === "top" && "border-t-2 border-t-[var(--accent)]",
-        dragPos === "bottom" && "border-b-2 border-b-[var(--accent)]",
+        (dragPos === "top" || dragPos === "bottom") && "bg-[var(--accent-container)]",
       )}
     >
       {viewMode === "list" && allowReorder && (
@@ -104,8 +103,8 @@ export function WatchlistCard({
         className={cn(
           "relative overflow-hidden bg-[var(--bg-inset)] shrink-0 cursor-pointer group",
           viewMode === "list"
-            ? "w-[132px] h-[74px] rounded-[var(--radius-sm)] border border-[var(--border)]"
-            : "w-full aspect-video border-b border-[var(--border)]",
+            ? "w-[132px] h-[74px] rounded-[var(--radius-sm)]"
+            : "w-full aspect-video",
         )}
       >
         {item.thumbnail && !imgFailed ? (
@@ -167,7 +166,7 @@ export function WatchlistCard({
             <button
               type="button"
               onClick={() => onFilterFolder(folder.id)}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border)] text-[10.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bg-inset)] text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <span
                 className="w-1.5 h-1.5 rounded-full"
@@ -201,7 +200,7 @@ export function WatchlistCard({
         <div
           className={cn(
             "flex items-center gap-1 pt-1",
-            viewMode === "grid" ? "mt-auto justify-end border-t border-[var(--border)] pt-2" : "",
+            viewMode === "grid" ? "mt-auto justify-end pt-2" : "",
           )}
         >
           {!item.isLocal && (
@@ -229,7 +228,7 @@ export function WatchlistCard({
             title="주소 복사"
             aria-label="주소 복사"
             onClick={() => onCopy(item)}
-            className="h-10 sm:h-8 px-3 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="h-10 sm:h-8 px-3 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <AppIcon icon={AppIcons.copy} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             복사
@@ -245,7 +244,7 @@ export function WatchlistCard({
           <button
             type="button"
             onClick={() => onOpen(item)}
-            className="ml-auto h-10 sm:h-8 px-3.5 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-tint)] text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer"
+            className="ml-auto h-10 sm:h-8 px-3.5 sm:px-3 inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-container)] text-[var(--accent-on-container)] hover:bg-[var(--accent)] hover:text-[var(--accent-on)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer"
           >
             <AppIcon icon={AppIcons.externalLink} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             열기

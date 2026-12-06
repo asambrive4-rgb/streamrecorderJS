@@ -5,6 +5,7 @@ import { apiRequest } from "@/shared/api/client";
 import { AppIcon, AppIcons, Badge, Button, IconButton, Input, Select, Textarea } from "@/shared/components/ui";
 import { useToast } from "@/shared/components/ui/ToastProvider";
 import type { ThemeMode } from "@/shared/hooks/useTheme";
+import { cn } from "@/shared/utils/cn";
 import { copyTextWithFallback } from "@/shared/utils/format";
 import type { UnifiedState } from "@/webapp/types";
 import { SettingFieldRow, SettingsSection, SettingSwitchRow } from "./components/SettingsSection";
@@ -101,10 +102,16 @@ function SettingsForm({
   const freeGb = Number(disk?.free_gb ?? 0);
 
   return (
-    <div className="max-w-[700px] mx-auto flex flex-col gap-3.5 pb-10">
-      <div className="sticky top-[56px] z-20 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-subtle)]">
-        <span className="text-[13px] font-bold">환경 설정</span>
-        <Button size="sm" variant="primary" disabled={saving} onClick={() => void handleSave()}>
+    <div className="max-w-[700px] mx-auto flex flex-col gap-4 pb-10">
+      <div className="sticky top-[60px] z-20 flex items-center justify-between gap-2 px-4 py-3 rounded-[var(--radius-lg)] bg-[var(--bg-elevated)]/95 backdrop-blur-md shadow-[var(--shadow-popover)]">
+        <span className="text-[14px] font-bold tracking-tight">환경 설정</span>
+        <Button
+          size="sm"
+          variant="primary"
+          className="min-w-[116px]"
+          disabled={saving}
+          onClick={() => void handleSave()}
+        >
           <AppIcon icon={AppIcons.save} size="sm" />
           {saving ? "저장 중..." : "변경사항 저장"}
         </Button>
@@ -221,14 +228,37 @@ function SettingsForm({
             </Select>
           </SettingFieldRow>
           <SettingFieldRow label="테마 모드">
-            <Select
-              value={form.theme_mode}
-              onChange={(e) => setForm((p) => ({ ...p, theme_mode: e.target.value as ThemeMode }))}
+            <div
+              role="group"
+              aria-label="테마 모드"
+              className="grid grid-cols-3 p-1 rounded-[var(--radius-md)] bg-[var(--bg-inset)] gap-1"
             >
-              <option value="Dark">다크 (Dark)</option>
-              <option value="Light">라이트 (Light)</option>
-              <option value="System">시스템 설정 따름 (System)</option>
-            </Select>
+              {(
+                [
+                  { value: "Dark", label: "다크" },
+                  { value: "Light", label: "라이트" },
+                  { value: "System", label: "시스템" },
+                ] as const
+              ).map((opt) => {
+                const isSelected = form.theme_mode === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setForm((p) => ({ ...p, theme_mode: opt.value }))}
+                    className={cn(
+                      "h-9 sm:h-7 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </SettingFieldRow>
         </div>
       </SettingsSection>
@@ -279,7 +309,7 @@ function SettingsForm({
           ].map((row) => (
             <div
               key={row.label}
-              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] border border-[var(--border)] text-[12px]"
+              className="flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] text-[12px]"
             >
               <span className="text-[var(--text-secondary)] shrink-0">{row.label}</span>
               <code className="mono text-[11.5px] truncate ml-auto">{row.url}</code>
@@ -403,11 +433,11 @@ function SettingsForm({
           </Button>
         </div>
 
-        <details className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)] p-2.5">
-          <summary className="text-[12px] font-semibold text-[var(--text-secondary)] cursor-pointer">
+        <details className="rounded-[var(--radius-md)] bg-[var(--bg-inset)] p-3">
+          <summary className="text-[12.5px] font-semibold text-[var(--text-secondary)] cursor-pointer">
             수동 쿠키 / cookies.txt 직접 입력
           </summary>
-          <div className="mt-2 flex flex-col gap-2">
+          <div className="mt-2.5 flex flex-col gap-2">
             <Textarea
               rows={3}
               value={cookieInput}
@@ -447,7 +477,7 @@ function SettingsForm({
           ].map((tool) => (
             <div
               key={tool.name}
-              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] border border-[var(--border)]"
+              className="flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-inset)]"
             >
               <div className="flex items-center gap-2">
                 <span className="font-semibold">{tool.name}</span>
@@ -459,7 +489,7 @@ function SettingsForm({
             </div>
           ))}
 
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-inset)] border border-[var(--border)]">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-inset)]">
             <div className="flex items-center gap-2">
               <span className="font-semibold">저장 드라이브</span>
               <Badge tone={freeGb >= 20 ? "green" : "amber"}>
@@ -472,7 +502,7 @@ function SettingsForm({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <Button size="sm" variant="secondary" onClick={onSafeRestart}>
             <AppIcon icon={AppIcons.retry} size="sm" />
             통합 서버 재시작

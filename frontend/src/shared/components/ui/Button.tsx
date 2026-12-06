@@ -15,20 +15,20 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center justify-center gap-1.5 font-semibold rounded-[var(--radius-sm)] transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap select-none",
+          "inline-flex items-center justify-center gap-1.5 font-semibold rounded-[var(--radius-sm)] border-0 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap select-none",
           variant === "primary" &&
-            "bg-[var(--accent)] text-[var(--accent-on)] hover:bg-[var(--accent-hover)] border border-transparent",
+            "bg-[var(--accent)] text-[var(--accent-on)] hover:bg-[var(--accent-hover)]",
           variant === "secondary" &&
-            "bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]",
+            "bg-[var(--bg-inset)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]",
           variant === "danger" &&
-            "bg-[var(--status-red)] text-white hover:bg-[var(--status-red-hover)] border border-transparent",
+            "bg-[var(--status-red)] text-white hover:bg-[var(--status-red-hover)]",
           variant === "success" &&
-            "bg-[var(--status-green)] text-white hover:bg-[var(--status-green-hover)] border border-transparent",
+            "bg-[var(--status-green)] text-white hover:bg-[var(--status-green-hover)]",
           variant === "ghost" &&
-            "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
-          size === "md" && "h-11 sm:h-[36px] px-4 sm:px-3.5 text-[14px] sm:text-[13px]",
+            "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]",
+          size === "md" && "h-11 sm:h-[36px] px-4 text-[14px] sm:text-[13px]",
           size === "sm" && "h-10 sm:h-[32px] px-3.5 sm:px-3 text-[13.5px] sm:text-[12.5px]",
-          size === "xs" && "h-9 sm:h-[26px] px-3 sm:px-2 text-[12.5px] sm:text-[11.5px]",
+          size === "xs" && "h-9 sm:h-[28px] px-3 sm:px-2.5 text-[12.5px] sm:text-[11.5px]",
           className,
         )}
         {...props}
@@ -51,13 +51,13 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center justify-center rounded-[var(--radius-sm)] transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 select-none",
+          "inline-flex items-center justify-center rounded-[var(--radius-sm)] border-0 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 select-none",
           variant === "secondary" &&
-            "border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+            "bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
           variant === "ghost" &&
-            "border border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+            "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]",
           variant === "danger" &&
-            "border border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)]",
+            "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)]",
           size === "md" && "h-10 w-10 sm:h-8 sm:w-8",
           size === "sm" && "h-8 w-8 sm:h-7 sm:w-7",
           className,

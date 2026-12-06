@@ -26,31 +26,31 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[150] bg-[var(--backdrop-scrim)] backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[150] bg-[var(--backdrop-scrim)] backdrop-blur-[3px]" />
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
-            "fixed left-1/2 top-1/2 z-[151] w-[calc(100vw-28px)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-modal)] outline-none",
+            "fixed left-1/2 top-1/2 z-[151] w-[calc(100vw-28px)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-xl)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-modal)] outline-none",
             maxWidthClass,
           )}
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
-            <Dialog.Title className="text-[15px] font-bold tracking-tight m-0">
+          <div className="flex items-center justify-between px-5 pt-5 pb-2">
+            <Dialog.Title className="text-[16px] font-bold tracking-tight m-0">
               {title}
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="닫기"
-                className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 <AppIcon icon={AppIcons.close} size="md" />
               </button>
             </Dialog.Close>
           </div>
-          <div className="p-4 max-h-[75vh] overflow-y-auto">{children}</div>
+          <div className="px-5 py-3 max-h-[75vh] overflow-y-auto">{children}</div>
           {footer && (
-            <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[var(--border)] bg-[var(--bg-inset)] rounded-b-[var(--radius-lg)]">
+            <div className="flex items-center justify-end gap-2 px-5 pb-5 pt-2">
               {footer}
             </div>
           )}
@@ -109,9 +109,21 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-[13.5px] text-[var(--text-secondary)] whitespace-pre-line m-0 leading-relaxed">
-        {state?.message}
-      </p>
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            "w-9 h-9 rounded-[12px] inline-flex items-center justify-center shrink-0 mt-0.5",
+            state?.danger
+              ? "bg-[var(--status-red-tint)] text-[var(--status-red-text)]"
+              : "bg-[var(--accent-tint)] text-[var(--accent-text)]",
+          )}
+        >
+          <AppIcon icon={state?.danger ? AppIcons.delete : AppIcons.alert} size="md" />
+        </span>
+        <p className="text-[13.5px] text-[var(--text-secondary)] whitespace-pre-line m-0 leading-relaxed pt-0.5">
+          {state?.message}
+        </p>
+      </div>
     </Modal>
   );
 }
@@ -144,7 +156,7 @@ function PromptDialogBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
       <label className="flex flex-col gap-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)]">
         <span>{state.label}</span>
         <input
@@ -153,10 +165,10 @@ function PromptDialogBody({
           value={value}
           placeholder={state.placeholder}
           onChange={(e) => setValue(e.target.value)}
-          className="w-full h-11 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[15px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="w-full h-11 sm:h-9 px-3.5 rounded-[var(--radius-sm)] border-0 bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] text-[15px] sm:text-[13.5px] outline-none focus:bg-[var(--bg-inset-hover)] transition-colors duration-150"
         />
       </label>
-      <div className="flex justify-end gap-2 pt-1">
+      <div className="flex justify-end gap-2 pt-1 pb-1">
         <Button
           variant="secondary"
           size="md"

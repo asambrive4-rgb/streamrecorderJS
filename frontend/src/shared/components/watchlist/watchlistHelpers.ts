@@ -44,8 +44,8 @@ export interface WatchlistState {
 export const WATCHLIST_CACHE_KEY = "srjs_wl_cache_v1";
 
 export const PLATFORM_META: Record<string, { label: string; badgeClass: string }> = {
-  youtube: { label: "YouTube", badgeClass: "bg-[rgba(229,72,77,0.14)] text-[#f27c7f]" },
-  patreon: { label: "Patreon", badgeClass: "bg-[rgba(229,152,56,0.15)] text-[#f0b465]" },
+  youtube: { label: "YouTube", badgeClass: "bg-[var(--status-red-tint)] text-[var(--status-red-text)]" },
+  patreon: { label: "Patreon", badgeClass: "bg-[var(--status-amber-tint)] text-[var(--status-amber-text)]" },
   streamrecorderJS: { label: "녹화", badgeClass: "bg-[var(--accent-tint)] text-[var(--accent-text)]" },
   other: { label: "기타", badgeClass: "bg-[var(--bg-inset)] text-[var(--text-secondary)]" },
 };

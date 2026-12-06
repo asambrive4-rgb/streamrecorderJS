@@ -1,3 +1,5 @@
+// 역할: 볼 영상 스트리머·폴더 필터 칩 및 드래그 이동 타깃 컴포넌트
+
 import React, { useState } from "react";
 import { AppIcon, AppIcons } from "@/shared/components/ui";
 import { DEFAULT_ACCENT_COLOR } from "@/shared/constants/palette";
@@ -62,10 +64,10 @@ export function WatchlistChips({
           type="button"
           onClick={() => onSelectStreamer("all")}
           className={cn(
-            "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+            "px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
             activeStreamer === "all"
-              ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-              : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
+              ? "bg-[var(--accent)] text-[var(--accent-on)]"
+              : "bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
           )}
         >
           <span>전체</span>
@@ -74,6 +76,7 @@ export function WatchlistChips({
 
         {streamerList.map((s) => {
           const dropKey = `s:${s}`;
+          const isSel = activeStreamer === s;
           return (
             <div
               key={s}
@@ -86,20 +89,20 @@ export function WatchlistChips({
                 if (id) onDropItemToStreamer(id, s);
               }}
               className={cn(
-                "group inline-flex items-center rounded-full text-[13px] sm:text-[12px] font-semibold border transition-all",
-                activeStreamer === s
-                  ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                  : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
-                dragTarget === dropKey && "ring-2 ring-[var(--accent)] scale-[1.03]",
+                "group inline-flex items-center rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-all",
+                isSel
+                  ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                  : "bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+                dragTarget === dropKey && "bg-[var(--accent)] text-[var(--accent-on)] scale-[1.03]",
               )}
             >
               <button
                 type="button"
                 onClick={() => onSelectStreamer(s)}
-                className="pl-3 pr-2 py-2 sm:pl-2.5 sm:pr-1.5 sm:py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                className="pl-3.5 pr-2 py-2 sm:pl-3 sm:pr-2 sm:py-1.5 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>{s}</span>
-                <span className="tabular text-[11px] opacity-75">{streamerCounts[s] ?? 0}</span>
+                <span className="tabular text-[11px] opacity-80">{streamerCounts[s] ?? 0}</span>
               </button>
               <span className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center pr-1.5 gap-0.5">
                 <button
@@ -107,7 +110,10 @@ export function WatchlistChips({
                   title="이름 수정"
                   aria-label="이름 수정"
                   onClick={() => onRenameStreamer(s)}
-                  className="p-1.5 sm:p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                  className={cn(
+                    "p-1.5 sm:p-1 rounded-[var(--radius-xs)] cursor-pointer",
+                    isSel ? "hover:bg-[var(--accent-on)]/15" : "hover:bg-[var(--bg-inset)]",
+                  )}
                 >
                   <AppIcon icon={AppIcons.edit} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
@@ -116,7 +122,10 @@ export function WatchlistChips({
                   title="스트리머 제거"
                   aria-label="스트리머 제거"
                   onClick={() => onDeleteStreamer(s)}
-                  className="p-1.5 sm:p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
+                  className={cn(
+                    "p-1.5 sm:p-1 rounded-[var(--radius-xs)] cursor-pointer",
+                    isSel ? "hover:bg-[var(--accent-on)]/15" : "hover:text-[var(--status-red-text)]",
+                  )}
                 >
                   <AppIcon icon={AppIcons.close} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
@@ -138,11 +147,11 @@ export function WatchlistChips({
             }}
             onClick={() => onSelectStreamer("__none__")}
             className={cn(
-              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+              "px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
               activeStreamer === "__none__"
-                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                : "bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-tertiary)] hover:border-[var(--border-strong)]",
-              dragTarget === "s:__none__" && "ring-2 ring-[var(--accent)]",
+                ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                : "bg-[var(--bg-surface)] text-[var(--text-tertiary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+              dragTarget === "s:__none__" && "bg-[var(--accent)] text-[var(--accent-on)] scale-[1.03]",
             )}
           >
             <span>미지정</span>
@@ -153,7 +162,7 @@ export function WatchlistChips({
         <button
           type="button"
           onClick={onAddStreamer}
-          className="px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer inline-flex items-center gap-1"
+          className="px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] font-semibold bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer inline-flex items-center gap-1"
         >
           <AppIcon icon={AppIcons.add} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           추가
@@ -167,10 +176,10 @@ export function WatchlistChips({
             type="button"
             onClick={() => onSelectFolder("all")}
             className={cn(
-              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border transition-colors cursor-pointer",
+              "px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[12.5px] sm:text-[11.5px] font-semibold transition-colors cursor-pointer",
               activeFolder === "all"
-                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
+                ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                : "bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
             )}
           >
             전체 폴더
@@ -187,11 +196,11 @@ export function WatchlistChips({
             }}
             onClick={() => onSelectFolder("__none__")}
             className={cn(
-              "px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5",
+              "px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[12.5px] sm:text-[11.5px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
               activeFolder === "__none__"
-                ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-tertiary)]",
-              dragTarget === "f:__none__" && "ring-2 ring-[var(--accent)]",
+                ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                : "bg-[var(--bg-inset)] text-[var(--text-tertiary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+              dragTarget === "f:__none__" && "bg-[var(--accent)] text-[var(--accent-on)] scale-[1.03]",
             )}
           >
             <span>미분류</span>
@@ -200,6 +209,7 @@ export function WatchlistChips({
 
           {folders.map((f) => {
             const dropKey = `f:${f.id}`;
+            const isSel = activeFolder === f.id;
             return (
               <div
                 key={f.id}
@@ -212,24 +222,24 @@ export function WatchlistChips({
                   if (id) onDropItemToFolder(id, f.id);
                 }}
                 className={cn(
-                  "group inline-flex items-center rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border transition-all",
-                  activeFolder === f.id
-                    ? "bg-[var(--accent-tint)] border-[var(--accent)] text-[var(--accent-text)]"
-                    : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]",
-                  dragTarget === dropKey && "ring-2 ring-[var(--accent)] scale-[1.03]",
+                  "group inline-flex items-center rounded-[var(--radius-sm)] text-[12.5px] sm:text-[11.5px] font-semibold transition-all",
+                  isSel
+                    ? "bg-[var(--accent)] text-[var(--accent-on)]"
+                    : "bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+                  dragTarget === dropKey && "bg-[var(--accent)] text-[var(--accent-on)] scale-[1.03]",
                 )}
               >
                 <button
                   type="button"
                   onClick={() => onSelectFolder(f.id)}
-                  className="pl-3 pr-2 py-2 sm:pl-2.5 sm:pr-1.5 sm:py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="pl-3.5 pr-2 py-2 sm:pl-3 sm:pr-2 sm:py-1.5 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: f.color || DEFAULT_ACCENT_COLOR }}
                   />
                   <span>{f.name}</span>
-                  <span className="tabular text-[11px] opacity-75">{folderCounts[f.id] ?? 0}</span>
+                  <span className="tabular text-[11px] opacity-80">{folderCounts[f.id] ?? 0}</span>
                 </button>
                 <span className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center pr-1.5 gap-0.5">
                   <button
@@ -237,7 +247,10 @@ export function WatchlistChips({
                     title="폴더 수정"
                     aria-label="폴더 수정"
                     onClick={() => onEditFolder(f)}
-                    className="p-1.5 sm:p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                    className={cn(
+                      "p-1.5 sm:p-1 rounded-[var(--radius-xs)] cursor-pointer",
+                      isSel ? "hover:bg-[var(--accent-on)]/15" : "hover:bg-[var(--bg-surface)]",
+                    )}
                   >
                     <AppIcon icon={AppIcons.edit} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
@@ -246,7 +259,10 @@ export function WatchlistChips({
                     title="폴더 삭제"
                     aria-label="폴더 삭제"
                     onClick={() => onDeleteFolder(f)}
-                    className="p-1.5 sm:p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
+                    className={cn(
+                      "p-1.5 sm:p-1 rounded-[var(--radius-xs)] cursor-pointer",
+                      isSel ? "hover:bg-[var(--accent-on)]/15" : "hover:text-[var(--status-red-text)]",
+                    )}
                   >
                     <AppIcon icon={AppIcons.close} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
@@ -258,7 +274,7 @@ export function WatchlistChips({
           <button
             type="button"
             onClick={onNewFolder}
-            className="px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[12.5px] sm:text-[11.5px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-[var(--radius-sm)] text-[12.5px] sm:text-[11.5px] font-semibold bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             + 새 폴더
           </button>

@@ -53,7 +53,7 @@ export function VodCardList({
           return (
             <div
               key={card.key}
-              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)] p-3 flex flex-col gap-2"
+              className="rounded-[var(--radius-md)] bg-[var(--bg-inset)] p-3.5 flex flex-col gap-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge tone={cb.tone}>{cb.label}</Badge>

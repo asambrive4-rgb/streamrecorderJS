@@ -13,21 +13,42 @@ export interface StreamerProfile {
   color: string;
   avatar_url?: string;
   last_broadcast_at?: string;
+  last_broadcast_label?: string;
   is_live?: boolean | null;
   stream_title?: string | null;
+  game?: string | null;
+  viewers?: number | null;
   game_name?: string | null;
   viewer_count?: number | null;
 }
 
 export interface RecordingSession {
   streamer_id: string;
-  status: string;
-  is_recording: boolean;
-  is_waiting?: boolean;
+  state?: "recording" | "waiting" | "idle" | string;
+  is_running?: boolean;
+  is_actively_recording?: boolean;
+  part_number?: number;
+  saved_parts_count?: number;
+  elapsed_sec?: number;
+  elapsed_hms?: string;
+  part_elapsed_sec?: number;
+  part_elapsed_hms?: string;
+  current_file_name?: string;
+  current_file_bytes?: number;
+  current_file_size?: string;
+  total_session_bytes?: number;
+  total_session_size?: string;
+  save_dir?: string;
+  quality?: string;
+  segment_duration?: string;
+  use_proxy?: boolean;
+  auto_convert_mp4?: boolean;
   can_split?: boolean;
+  status?: string;
+  is_recording?: boolean;
+  is_waiting?: boolean;
   elapsed_text?: string;
   current_file_size_bytes?: number;
-  current_file_name?: string;
   current_part?: number;
   completed_parts?: number;
   total_bytes?: number;

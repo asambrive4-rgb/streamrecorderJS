@@ -218,6 +218,7 @@ def fetch_twitch_batch_metadata(streamer_ids: List[str], timeout: float = 6.0) -
         if not isinstance(user_obj, dict):
             results[sid] = {
                 "is_live": False,
+                "stream_id": "",
                 "display_name": "",
                 "avatar_url": "",
                 "last_broadcast_at": "",
@@ -228,11 +229,13 @@ def fetch_twitch_batch_metadata(streamer_ids: List[str], timeout: float = 6.0) -
             continue
         stream_obj = user_obj.get("stream")
         last_bc_obj = user_obj.get("lastBroadcast")
+        stream_id = ""
         last_broadcast_at = ""
         stream_title = ""
         viewers = 0
         game = ""
         if isinstance(stream_obj, dict):
+            stream_id = str(stream_obj.get("id") or "").strip()
             last_broadcast_at = str(stream_obj.get("createdAt") or "").strip()
             stream_title = str(stream_obj.get("title") or "").strip()
             viewers = int(stream_obj.get("viewersCount") or 0)
@@ -244,6 +247,7 @@ def fetch_twitch_batch_metadata(streamer_ids: List[str], timeout: float = 6.0) -
 
         results[sid] = {
             "is_live": bool(stream_obj),
+            "stream_id": stream_id,
             "display_name": str(user_obj.get("displayName") or "").strip(),
             "avatar_url": str(user_obj.get("profileImageURL") or "").strip(),
             "last_broadcast_at": last_broadcast_at,
@@ -392,6 +396,11 @@ class RecordingSession:
         proxy_urls: str,
         auto_convert_mp4: bool,
         start_part: int = 1,
+        check_live_info: Optional[Callable[[], Optional[Dict[str, Any]]]] = None,
+        get_cached_live_info: Optional[Callable[[], Optional[Dict[str, Any]]]] = None,
+        on_state_changed: Optional[Callable[[], None]] = None,
+        standby_poll_interval: float = 5.0,
+        segment_retry_wait: float = 2.0,
         on_log: Optional[Callable[[str], None]] = None,
         on_part_saved: Optional[Callable[[str, str, int], None]] = None,
         on_files_changed: Optional[Callable[[], None]] = None,
@@ -420,11 +429,66 @@ class RecordingSession:
         self.part_start_time: Optional[float] = None
         self.saved_parts_count: int = 0
         self.total_saved_bytes: int = 0
+        self.active_stream_id: str = ""
+        self._ended_stream_id: str = ""
+        self._ended_stream_at: float = 0.0
+
+        self._check_live_info = check_live_info or self._default_check_live_info
+        self._get_cached_live_info = get_cached_live_info or (lambda: None)
+        self._on_state_changed = on_state_changed
+        self.standby_poll_interval = max(0.005, float(standby_poll_interval))
+        self.segment_retry_wait = max(0.0, float(segment_retry_wait))
 
         self._on_log = on_log
         self._on_part_saved = on_part_saved
         self._on_files_changed = on_files_changed
         self._on_finished = on_finished
+
+    def _default_check_live_info(self) -> Optional[Dict[str, Any]]:
+        meta = fetch_twitch_batch_metadata([self.streamer_id])
+        if meta is None:
+            return None
+        return meta.get(self.streamer_id)
+
+    def _emit_state_changed(self) -> None:
+        if self._on_state_changed:
+            try:
+                self._on_state_changed()
+            except Exception:
+                pass
+
+    def _reset_broadcast_state(self, ended_stream_id: str = "") -> None:
+        self.current_part_index = 0
+        self.saved_parts_count = 0
+        self.total_saved_bytes = 0
+        self.session_start_time = None
+        self.part_start_time = None
+        self.active_stream_id = ""
+        if ended_stream_id:
+            self._ended_stream_id = ended_stream_id
+            self._ended_stream_at = time.time()
+
+    def _wait_until_live(self) -> tuple[bool, Optional[Dict[str, Any]]]:
+        while not self.stop_requested:
+            info = self._check_live_info()
+            if info is None:
+                return False, None
+            if not info.get("is_live"):
+                self._ended_stream_id = ""
+                self._stop_event.wait(timeout=self.standby_poll_interval)
+                continue
+            sid = str(info.get("stream_id") or "").strip()
+            if (
+                sid
+                and self._ended_stream_id
+                and sid == self._ended_stream_id
+                and (time.time() - self._ended_stream_at) < 60.0
+            ):
+                self._stop_event.wait(timeout=self.standby_poll_interval)
+                continue
+            self._ended_stream_id = ""
+            return True, info
+        return False, None
 
     @property
     def is_actively_recording(self) -> bool:
@@ -493,6 +557,9 @@ class RecordingSession:
         self._stop_event.clear()
         self.session_start_time = None
         self.part_start_time = None
+        self.active_stream_id = ""
+        self._ended_stream_id = ""
+        self._ended_stream_at = 0.0
         self.thread = threading.Thread(target=self._run_worker, daemon=True, name=f"rec-{self.streamer_id}")
         self.thread.start()
 
@@ -532,7 +599,35 @@ class RecordingSession:
 
         self._log(f"[녹화 시작] @{self.streamer_id} ({self.quality})")
 
+        cached_initial = self._get_cached_live_info()
+        need_standby_wait = bool(cached_initial is not None and cached_initial.get("is_live") is False)
+        if not need_standby_wait and cached_initial and cached_initial.get("is_live") is True:
+            self.active_stream_id = str(cached_initial.get("stream_id") or "").strip()
+        was_split = False
+
         while not self.stop_requested:
+            gql_failed_fallback = False
+            if need_standby_wait:
+                gql_ok, live_info = self._wait_until_live()
+                if self.stop_requested:
+                    break
+                need_standby_wait = False
+                if live_info and live_info.get("stream_id"):
+                    self.active_stream_id = str(live_info["stream_id"]).strip()
+                gql_failed_fallback = not gql_ok
+
+            if self.current_part_index > 0 and not was_split:
+                cached = self._get_cached_live_info()
+                if cached and cached.get("is_live") is True:
+                    new_sid = str(cached.get("stream_id") or "").strip()
+                    if new_sid and self.active_stream_id and new_sid != self.active_stream_id:
+                        self._reset_broadcast_state()
+                        self.active_stream_id = new_sid
+                        self._log(
+                            f"[새 방송 감지] @{self.streamer_id} 새로운 방송이 시작되어 Part #01부터 새로 녹화합니다."
+                        )
+                        self._emit_state_changed()
+
             target_part = self.current_part_index + 1
             now_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
             filename = f"{self.streamer_id}_{now_str}_part{target_part:02d}.ts"
@@ -559,7 +654,7 @@ class RecordingSession:
                 "--hls-playlist-reload-attempts", "5",
                 "--hls-segment-stream-data",
                 "--retry-streams", "5",
-                "--retry-max", "0",
+                "--retry-max", "1",
             ]
             if self.use_proxy and self.proxy_urls:
                 cmd.extend([
@@ -586,7 +681,12 @@ class RecordingSession:
                             self.part_start_time = now_t
                             if self.session_start_time is None:
                                 self.session_start_time = now_t
+                            if not self.active_stream_id:
+                                live_cached = self._get_cached_live_info()
+                                if live_cached and live_cached.get("is_live") and live_cached.get("stream_id"):
+                                    self.active_stream_id = str(live_cached["stream_id"]).strip()
                             self._log(f"[수신 시작] @{self.streamer_id} Part #{target_part:02d}")
+                            self._emit_state_changed()
                         elif "error:" in line.lower() and "no playable streams found" not in line.lower():
                             self._log(f"[오류] @{self.streamer_id}: {line[:120]}")
                     if self.stop_requested or self.split_requested:
@@ -617,23 +717,37 @@ class RecordingSession:
                 self._log(f"[저장 완료] @{self.streamer_id} Part #{self.current_part_index:02d} ({format_bytes(saved_sz)})")
                 if self._on_part_saved:
                     self._on_part_saved(self.streamer_id, filepath, self.current_part_index)
+                if self._on_files_changed:
+                    self._on_files_changed()
+                if self.stop_requested:
+                    break
+                was_split = self.split_requested
+                if self.split_requested:
+                    self.split_requested = False
+                elif self.segment_retry_wait > 0:
+                    self._stop_event.wait(timeout=self.segment_retry_wait)
             else:
                 if os.path.exists(filepath) and os.path.getsize(filepath) == 0:
                     try:
                         os.remove(filepath)
                     except OSError:
                         pass
-
-            if self._on_files_changed:
-                self._on_files_changed()
-
-            if self.stop_requested:
-                break
-
-            if self.split_requested:
-                self.split_requested = False
-            else:
-                self._stop_event.wait(timeout=2.0)
+                if self._on_files_changed:
+                    self._on_files_changed()
+                if self.stop_requested:
+                    break
+                was_split = False
+                if self.current_part_index > 0:
+                    prev_sid = self.active_stream_id
+                    prev_parts = self.saved_parts_count
+                    self._reset_broadcast_state(ended_stream_id=prev_sid)
+                    self._log(
+                        f"[방송 종료] @{self.streamer_id} 방송 종료 확인 (총 {prev_parts}파트 저장) — 다음 방송 시작 시 Part #01부터 새로 녹화합니다."
+                    )
+                    self._emit_state_changed()
+                need_standby_wait = True
+                if gql_failed_fallback:
+                    self._stop_event.wait(timeout=self.standby_poll_interval)
 
         self.is_running = False
         self.stop_requested = False
@@ -953,6 +1067,34 @@ class LiveRecordingService:
         with self._lock:
             return [s.to_status_dict() for s in self._sessions.values() if s.is_running]
 
+    def _get_cached_live_info(self, streamer_id: str) -> Optional[Dict[str, Any]]:
+        clean = parse_streamer_id(streamer_id)
+        with self._lock:
+            info = self._live_map.get(clean)
+            return dict(info) if info is not None else None
+
+    def _check_single_live_info(self, streamer_id: str) -> Optional[Dict[str, Any]]:
+        clean = parse_streamer_id(streamer_id)
+        meta = fetch_twitch_batch_metadata([clean])
+        if meta is None:
+            return None
+        info = meta.get(clean)
+        if info is None:
+            return None
+        changed = False
+        with self._lock:
+            prev = self._live_map.get(clean)
+            if (
+                prev is None
+                or prev.get("is_live") != info.get("is_live")
+                or prev.get("stream_id") != info.get("stream_id")
+            ):
+                changed = True
+            self._live_map[clean] = info
+        if changed:
+            self._emit_streamers_state()
+        return dict(info)
+
     def start_recording(self, streamer_id: Optional[str] = None) -> Dict[str, Any]:
         sid = parse_streamer_id(streamer_id or self.get_selected_streamer_id())
         if not sid:
@@ -1000,6 +1142,9 @@ class LiveRecordingService:
             use_proxy=bool(cfg.get("use_adblock_proxy", True)),
             proxy_urls=str(cfg.get("proxy_urls") or ""),
             auto_convert_mp4=bool(cfg.get("auto_convert_mp4", True)),
+            check_live_info=lambda s=sid: self._check_single_live_info(s),
+            get_cached_live_info=lambda s=sid: self._get_cached_live_info(s),
+            on_state_changed=self._emit_recording_state,
             on_log=self.log,
             on_part_saved=_on_part_saved,
             on_files_changed=_on_files_changed,

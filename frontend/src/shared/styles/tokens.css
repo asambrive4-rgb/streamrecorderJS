@@ -52,6 +52,7 @@ html[data-theme="dark"] {
   --danger-text-soft: #F5A3A5;
   --amber-border: rgba(229, 152, 56, 0.35);
   --amber-track: rgba(229, 152, 56, 0.58);
+  --green-border: rgba(48, 164, 108, 0.35);
 }
 
 html[data-theme="light"] {
@@ -93,6 +94,15 @@ html[data-theme="light"] {
   --shadow-modal: 0 18px 46px rgba(29, 28, 26, 0.16);
   --backdrop-scrim: rgba(29, 28, 26, 0.42);
   --topbar-blur-bg: rgba(245, 244, 240, 0.92);
+
+  --danger-bg: var(--status-red-tint);
+  --danger-bg-strong: rgba(217, 56, 62, 0.18);
+  --danger-border: rgba(217, 56, 62, 0.28);
+  --danger-border-strong: rgba(217, 56, 62, 0.45);
+  --danger-text-soft: #B4282E;
+  --amber-border: rgba(201, 122, 22, 0.32);
+  --amber-track: rgba(201, 122, 22, 0.50);
+  --green-border: rgba(36, 138, 90, 0.30);
 }
 
 :root {
@@ -153,6 +163,21 @@ html, body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes rec-dot-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.55);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(229, 72, 77, 0);
+    opacity: 0.72;
+  }
+}
+
+.rec-dot-pulse {
+  animation: rec-dot-pulse 1.8s var(--ease-out) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

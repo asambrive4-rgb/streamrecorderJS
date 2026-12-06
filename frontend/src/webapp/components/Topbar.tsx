@@ -8,7 +8,8 @@ import type { SseStatus } from "@/shared/hooks/useSSE";
 import type { ResolvedTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 import { copyTextWithFallback } from "@/shared/utils/format";
-import type { DashboardTab, UnifiedState } from "@/webapp/types";
+import { summarizeLiveCounts } from "@/webapp/features/live/liveState";
+import type { DashboardTab, RecordingSession, UnifiedState } from "@/webapp/types";
 
 const ACTIVE_JOB_STATUSES = new Set(["queued", "preparing", "downloading", "muxing"]);
 
@@ -37,7 +38,9 @@ export function Topbar({
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [togglingMedia, setTogglingMedia] = useState(false);
 
-  const recCount = state.recordings.length;
+  const recMap = new Map<string, RecordingSession>();
+  for (const r of state.recordings) recMap.set(r.streamer_id, r);
+  const liveCounts = summarizeLiveCounts(state.streamers, recMap);
   const vodActive = state.vod_jobs.filter((j) => ACTIVE_JOB_STATUSES.has(j.status)).length;
   const patreonActive = state.patreon_jobs.filter((j) => ACTIVE_JOB_STATUSES.has(j.status)).length;
   const converting = Boolean(state.converter?.is_converting);
@@ -96,6 +99,18 @@ export function Topbar({
     showToast(ok ? `주소 복사됨: ${val}` : "복사 실패", ok ? "ok" : "warn");
   };
 
+  const liveBadge =
+    liveCounts.recordingCount > 0
+      ? { label: `REC ${liveCounts.recordingCount}`, tone: "bg-[var(--status-red)] text-white" }
+      : liveCounts.waitingCount > 0
+        ? { label: `대기 ${liveCounts.waitingCount}`, tone: "bg-[var(--status-amber)] text-white" }
+        : liveCounts.liveUnrecordedCount > 0
+          ? {
+              label: `LIVE ${liveCounts.liveUnrecordedCount}`,
+              tone: "bg-[var(--status-green)] text-white",
+            }
+          : null;
+
   const tabs: Array<{
     key: DashboardTab;
     label: string;
@@ -105,8 +120,8 @@ export function Topbar({
     {
       key: "live",
       label: "라이브 녹화",
-      badge: recCount > 0 ? recCount : null,
-      badgeTone: "bg-[var(--status-red)] text-white",
+      badge: liveBadge?.label ?? null,
+      badgeTone: liveBadge?.tone,
     },
     {
       key: "vod",

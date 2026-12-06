@@ -1,17 +1,21 @@
 import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { AlertTriangle, Copy, ExternalLink, Moon, RefreshCw, Sun } from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
-import { Button } from "@/shared/components/ui/Button";
-import { useToast } from "@/shared/components/ui/ToastProvider";
+import {
+  AppIcon,
+  AppIcons,
+  Button,
+  IconButton,
+  RecorderBrandIcon,
+  useToast,
+} from "@/shared/components/ui";
+import { ACTIVE_JOB_STATUSES } from "@/shared/constants/jobStatus";
 import type { SseStatus } from "@/shared/hooks/useSSE";
 import type { ResolvedTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 import { copyTextWithFallback } from "@/shared/utils/format";
 import { summarizeLiveCounts } from "@/webapp/features/live/liveState";
 import type { DashboardTab, RecordingSession, UnifiedState } from "@/webapp/types";
-
-const ACTIVE_JOB_STATUSES = new Set(["queued", "preparing", "downloading", "muxing"]);
 
 export function Topbar({
   state,
@@ -152,10 +156,7 @@ export function Topbar({
           {/* Brand */}
           <div className="flex items-center gap-2 shrink-0 text-[var(--text-primary)]">
             <div className="inline-flex items-center justify-center text-[var(--accent)]">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
-                <rect x="2" y="4" width="20" height="16" rx="4" stroke="currentColor" strokeWidth="1.8" />
-                <polygon points="10,8.5 10,15.5 16,12" fill="currentColor" />
-              </svg>
+              <RecorderBrandIcon />
             </div>
             <span className="hidden lg:inline font-bold text-[14.5px] tracking-tight whitespace-nowrap">
               통합 레코더
@@ -258,7 +259,7 @@ export function Topbar({
                         <code className="mono text-[11.5px] truncate">{recUrl}</code>
                       </div>
                       <Button size="xs" variant="ghost" onClick={() => void copyAddr(recUrl)}>
-                        <Copy className="w-3 h-3" />
+                        <AppIcon icon={AppIcons.copy} size="xs" />
                         복사
                       </Button>
                     </div>
@@ -297,7 +298,7 @@ export function Topbar({
                           variant="ghost"
                           onClick={() => window.open(ms.pc_url || `http://127.0.0.1:${ms.port}`, "_blank")}
                         >
-                          <ExternalLink className="w-3 h-3" />
+                          <AppIcon icon={AppIcons.externalLink} size="xs" />
                           새 탭
                         </Button>
                       )}
@@ -372,15 +373,13 @@ export function Topbar({
               </Popover.Portal>
             </Popover.Root>
 
-            <button
-              type="button"
+            <IconButton
               onClick={() => window.location.reload()}
               title="페이지 새로고침"
               aria-label="페이지 새로고침"
-              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-            </button>
+              <AppIcon icon={AppIcons.refresh} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+            </IconButton>
 
             <button
               type="button"
@@ -390,9 +389,9 @@ export function Topbar({
               className="h-10 sm:h-8 px-3 sm:px-2 inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-inset)] text-[12.5px] sm:text-[11.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               {resolvedTheme === "light" ? (
-                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                <AppIcon icon={AppIcons.sun} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               ) : (
-                <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                <AppIcon icon={AppIcons.moon} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               )}
               <span className="hidden md:inline">{resolvedTheme === "light" ? "라이트" : "다크"}</span>
             </button>
@@ -403,7 +402,7 @@ export function Topbar({
       {missingTools.length > 0 && (
         <div className="max-w-[1380px] mx-auto px-3 sm:px-4 mt-2.5">
           <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] text-[12.5px] font-semibold">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <AppIcon icon={AppIcons.alert} size="md" />
             <span>감지되지 않은 필수 도구: {missingTools.join(", ")} (설정 탭에서 경로 및 상태를 확인하세요)</span>
           </div>
         </div>

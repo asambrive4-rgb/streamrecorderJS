@@ -22,7 +22,8 @@ from app.media_library import MediaLibraryProvider as LibraryProvider
 from app.media_state import _FFMPEG_DURATION_RE as StateDurationRegex
 from app.media_state import _FFMPEG_VIDEO_RES_RE as StateResolutionRegex
 from app.server import UnifiedAppContext, create_server
-from app.vod_service import FINISHED_JOB_STATUSES, VodRecoveryService
+from app.vod_service import VodRecoveryService
+from app.vod_store import FINISHED_JOB_STATUSES
 
 
 class TestMediaModuleBoundaries(unittest.TestCase):

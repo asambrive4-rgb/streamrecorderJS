@@ -26,18 +26,18 @@ from app.config import (
 from app.events import EventBus
 from app.server import UnifiedAppContext, create_server
 from app.tray import ensure_tray_icon_file
-from app.vod_service import (
+from app.vod_probe import (
     CLOUDFRONT_DOMAINS,
-    VodRecoveryService,
     _extract_twitchtracker_title,
     analyze_media_playlist,
-    check_disk_warning,
     compute_cdn_key,
     derive_muted_fallbacks,
     derive_unmute_candidates,
     parse_sullygnome_links,
     sanitize_filename,
 )
+from app.vod_service import VodRecoveryService
+from app.vod_store import check_disk_warning
 
 
 class TestConfigPreservationAndPaths(unittest.TestCase):

@@ -1,9 +1,8 @@
 import React, { useState } from "react";
-import { Button } from "@/shared/components/ui/Button";
-import { Modal } from "@/shared/components/ui/Modal";
-import { useToast } from "@/shared/components/ui/ToastProvider";
+import { Button, FieldLabel, Input, Modal, useToast } from "@/shared/components/ui";
 import { apiRequest } from "@/shared/api/client";
-import { PROFILE_COLORS, type StreamerProfile } from "@/webapp/types";
+import { PROFILE_COLORS } from "@/shared/constants/palette";
+import type { StreamerProfile } from "@/webapp/types";
 
 function StreamerModalForm({
   editing,
@@ -48,28 +47,26 @@ function StreamerModalForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-        <span>트위치 ID 또는 채널 URL</span>
-        <input
+      <FieldLabel label="트위치 ID 또는 채널 URL">
+        <Input
           type="text"
           value={sid}
           disabled={Boolean(editing)}
           onChange={(e) => setSid(e.target.value)}
           placeholder="예: zukivors 또는 https://www.twitch.tv/zukivors"
-          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[13px] sm:text-[12.5px] outline-none focus:border-[var(--accent)] disabled:opacity-60"
+          className="font-mono text-[13px] sm:text-[12.5px]"
         />
-      </label>
+      </FieldLabel>
 
-      <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-        <span>표시 이름</span>
-        <input
+      <FieldLabel label="표시 이름">
+        <Input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="비워두면 ID와 동일"
-          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="text-[14px] sm:text-[13.5px]"
         />
-      </label>
+      </FieldLabel>
 
       <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
         <span>프로필 강조 색상</span>

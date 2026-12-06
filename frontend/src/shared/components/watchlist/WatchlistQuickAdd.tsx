@@ -1,7 +1,8 @@
+// 역할: 볼 영상 빠른 URL/로컬경로 입력, 일괄 등록 및 상세 옵션 입력 폼 컴포넌트
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, ClipboardPaste, ListPlus, Plus } from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
-import { Button } from "@/shared/components/ui/Button";
+import { AppIcon, AppIcons, Button, FieldLabel, Input, Panel, Select, Textarea } from "@/shared/components/ui";
 import { useToast } from "@/shared/components/ui/ToastProvider";
 import {
   isLikelyWatchlistInput,
@@ -234,7 +235,7 @@ export function WatchlistQuickAdd({
   };
 
   return (
-    <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 flex flex-col gap-2.5">
+    <Panel className="p-3">
       {!batchMode ? (
         <form
           onSubmit={(e) => {
@@ -243,17 +244,17 @@ export function WatchlistQuickAdd({
           }}
           className="flex flex-wrap items-center gap-2"
         >
-          <input
+          <Input
             ref={singleRef}
             type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             onPaste={handleSinglePaste}
             placeholder="YouTube · Patreon · Twitch 링크 또는 로컬 영상 경로 입력 (붙여넣기 자동 추가)"
-            className="flex-1 min-w-[220px] h-11 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13px] outline-none focus:border-[var(--accent)]"
+            className="flex-1 min-w-[220px] h-11 sm:h-9 text-[14px] sm:text-[13px]"
           />
           <Button type="submit" variant="primary" size="sm" className="h-11 sm:h-9 px-4 sm:px-3.5" disabled={submitting}>
-            <Plus className="w-3.5 h-3.5" />
+            <AppIcon icon={AppIcons.add} size="sm" />
             추가
           </Button>
           <Button
@@ -263,19 +264,19 @@ export function WatchlistQuickAdd({
             onClick={() => setShowExtra((s) => !s)}
           >
             옵션
-            {showExtra ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <AppIcon icon={showExtra ? AppIcons.chevronUp : AppIcons.chevronDown} size="sm" />
           </Button>
         </form>
       ) : (
         <div className="flex flex-col gap-2">
-          <textarea
+          <Textarea
             ref={batchRef}
             rows={4}
             value={batchInput}
             onChange={(e) => setBatchInput(e.target.value)}
             onPaste={handleBatchPaste}
             placeholder="여러 줄의 YouTube / Patreon / 로컬 파일 경로를 붙여넣으세요 (줄바꿈 구분)"
-            className="w-full p-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[12.5px] outline-none focus:border-[var(--accent)] resize-y"
+            className="font-mono text-[12.5px] resize-y"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="ghost" size="sm" onClick={() => setBatchMode(false)}>
@@ -283,7 +284,7 @@ export function WatchlistQuickAdd({
             </Button>
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={handlePasteFromClipboardBtn}>
-                <ClipboardPaste className="w-3.5 h-3.5" />
+                <AppIcon icon={AppIcons.clipboardPaste} size="sm" />
                 클립보드 붙여넣기
               </Button>
               <Button
@@ -292,7 +293,7 @@ export function WatchlistQuickAdd({
                 disabled={submitting}
                 onClick={() => void submitBatch()}
               >
-                <ListPlus className="w-3.5 h-3.5" />
+                <AppIcon icon={AppIcons.listPlus} size="sm" />
                 일괄 추가
               </Button>
             </div>
@@ -320,29 +321,29 @@ export function WatchlistQuickAdd({
 
       {showExtra && (
         <div className="pt-2 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
-          <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-secondary)]">
-            <span>스트리머 / 채널</span>
-            <input
+          <FieldLabel label="스트리머 / 채널" className="text-[11.5px]">
+            <Input
+              uiSize="sm"
               type="text"
               list="wlQuickChannelList"
               value={channel}
               onChange={(e) => setChannel(e.target.value)}
               placeholder={activeStreamer && activeStreamer !== "__none__" ? activeStreamer : "자동 감지"}
-              className="h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 text-[13.5px] sm:text-[12.5px]"
             />
             <datalist id="wlQuickChannelList">
               {channelOptions.map((c) => (
                 <option key={c} value={c} />
               ))}
             </datalist>
-          </label>
+          </FieldLabel>
 
-          <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-secondary)]">
-            <span>폴더</span>
-            <select
+          <FieldLabel label="폴더" className="text-[11.5px]">
+            <Select
+              uiSize="sm"
               value={folderId}
               onChange={(e) => setFolderId(e.target.value)}
-              className="h-10 sm:h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 px-2 text-[13.5px] sm:text-[12.5px]"
             >
               <option value="">현재 필터 / 미분류</option>
               {folders.map((f) => (
@@ -350,42 +351,43 @@ export function WatchlistQuickAdd({
                   {f.name}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </FieldLabel>
 
-          <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-secondary)]">
-            <span>플랫폼</span>
-            <select
+          <FieldLabel label="플랫폼" className="text-[11.5px]">
+            <Select
+              uiSize="sm"
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              className="h-10 sm:h-8 px-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 px-2 text-[13.5px] sm:text-[12.5px]"
             >
               <option value="auto">자동 감지</option>
               <option value="youtube">YouTube</option>
               <option value="patreon">Patreon</option>
               <option value="streamrecorderJS">녹화 · 스트리밍</option>
               <option value="other">기타</option>
-            </select>
-          </label>
+            </Select>
+          </FieldLabel>
 
-          <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-secondary)]">
-            <span>제목 (선택)</span>
-            <input
+          <FieldLabel label="제목 (선택)" className="text-[11.5px]">
+            <Input
+              uiSize="sm"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="비우면 자동 수집"
-              className="h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 text-[13.5px] sm:text-[12.5px]"
             />
-          </label>
+          </FieldLabel>
 
           <div className="flex items-center gap-1.5">
-            <input
+            <Input
+              uiSize="sm"
               type="text"
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               placeholder="메모 (선택)"
-              className="flex-1 min-w-0 h-10 sm:h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[13.5px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="flex-1 min-w-0 h-10 sm:h-8 text-[13.5px] sm:text-[12.5px]"
             />
             {!batchMode && (
               <Button
@@ -401,6 +403,6 @@ export function WatchlistQuickAdd({
           </div>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }

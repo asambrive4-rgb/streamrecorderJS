@@ -1,14 +1,23 @@
+// 역할: 보관함 탭의 파일 필터링, 변환 대기열 요청 및 파일 삭제 상태 관리 컴포넌트
+
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlus, ExternalLink, FolderOpen, RefreshCw, Search, Trash2 } from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
-import { Badge } from "@/shared/components/ui/Primitives";
-import { Button } from "@/shared/components/ui/Button";
-import { ConfirmDialog, type ConfirmDialogState } from "@/shared/components/ui/Modal";
+import {
+  AppIcon,
+  AppIcons,
+  Button,
+  ConfirmDialog,
+  Input,
+  Panel,
+  SectionHeader,
+  type ConfirmDialogState,
+} from "@/shared/components/ui";
 import { useToast } from "@/shared/components/ui/ToastProvider";
-import { quickAddToWatchlist } from "@/shared/components/watchlist/watchlistHelpers";
 import { cn } from "@/shared/utils/cn";
 import type { LibraryFileItem, LibraryScanPayload, UnifiedState } from "@/webapp/types";
+import { ConverterActionBar, ConverterStatusBanner } from "./components/ConverterStatusPanel";
+import { LibraryFileList } from "./components/LibraryFileList";
 
 interface LibraryApiPayload {
   library: LibraryScanPayload;
@@ -59,7 +68,6 @@ export function LibraryTab({
   const library = data?.library;
   const files = useMemo(() => library?.files ?? [], [library?.files]);
 
-  // Derive pruned selection without triggering setState inside an effect
   const selectedPaths = useMemo(() => {
     const validConvertible = new Set(
       files.filter((f) => f.ext === ".ts" && !f.is_recording).map((f) => f.rel_path),
@@ -94,8 +102,7 @@ export function LibraryTab({
   );
 
   const allVisibleSelected =
-    convertibleVisible.length > 0 &&
-    convertibleVisible.every((f) => selectedPaths.has(f.rel_path));
+    convertibleVisible.length > 0 && convertibleVisible.every((f) => selectedPaths.has(f.rel_path));
 
   const conv = state.converter;
   const unconvertedCount = Number(library?.unconverted_ts_count ?? 0);
@@ -116,8 +123,8 @@ export function LibraryTab({
       showToast(res.message || `${res.added ?? 0}건 변환 대기열 등록`, "ok");
       onRefreshState();
       void refetch();
-    } catch (err: any) {
-      showToast(err?.message || "변환 요청 실패", "err");
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "변환 요청 실패", "err");
     }
   };
 
@@ -134,16 +141,10 @@ export function LibraryTab({
           if (!prev) return prev;
           const lib = prev.library;
           const nextFiles = lib.files.filter((x) => x.rel_path !== f.rel_path);
-          const removed = lib.files.length - nextFiles.length;
-          if (!removed) return prev;
+          if (lib.files.length === nextFiles.length) return prev;
           return {
             ...prev,
-            library: {
-              ...lib,
-              files: nextFiles,
-              total_count: nextFiles.length,
-
-            },
+            library: { ...lib, files: nextFiles, total_count: nextFiles.length },
           };
         });
         void apiRequest<{ message?: string }>(`/api/library/file?p=${encodeURIComponent(f.rel_path)}`, {
@@ -153,9 +154,9 @@ export function LibraryTab({
             showToast(`삭제됨: ${f.filename}`, "ok");
             void refetch();
           })
-          .catch((err: any) => {
+          .catch((err: unknown) => {
             if (prevData) queryClient.setQueryData(["main-library"], prevData);
-            showToast(err?.message || "삭제 실패", "err");
+            showToast(err instanceof Error ? err.message : "삭제 실패", "err");
           });
       },
     });
@@ -163,97 +164,44 @@ export function LibraryTab({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Conversion Progress Banner */}
-      {conv?.is_converting && (
-        <section className="rounded-[var(--radius-lg)] border border-[rgba(48,164,108,0.4)] bg-[var(--status-green-tint)] p-3.5 flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Badge tone="green">MP4 변환 중</Badge>
-              <span className="font-semibold text-[13px] truncate">{conv.current_file}</span>
-            </div>
-            <div className="flex items-center gap-2 text-[12px] tabular">
-              <span>
-                {conv.speed || ""} · {conv.done_count ?? 0}/{conv.total_count ?? 0}
-              </span>
+      <ConverterStatusBanner
+        converter={conv}
+        onCancel={() => apiRequest("/api/convert/cancel", { method: "POST" }).then(() => onRefreshState())}
+      />
+
+      <Panel className="gap-3">
+        <SectionHeader
+          title="보관함 · MP4"
+          description={`총 ${library?.total_count ?? files.length}개 (${library?.total_size_label ?? "0 B"})`}
+          actions={
+            <div className="flex items-center gap-1.5">
               <Button
-                size="xs"
-                variant="danger"
+                size="sm"
+                variant="secondary"
                 onClick={() =>
-                  void apiRequest("/api/convert/cancel", { method: "POST" }).then(() =>
-                    onRefreshState(),
-                  )
+                  void apiRequest("/api/files/open-folder", {
+                    method: "POST",
+                    body: { streamer_id: streamerFilter === "all" ? "" : streamerFilter },
+                  })
                 }
               >
-                중지
+                <AppIcon icon={AppIcons.folderOpen} size="sm" />
+                폴더 열기
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void refetch()} disabled={isFetching} aria-label="새로고침">
+                <AppIcon icon={AppIcons.refresh} size="sm" className={isFetching ? "animate-spin" : ""} />
               </Button>
             </div>
-          </div>
-          <div className="h-1.5 rounded-full bg-black/20 overflow-hidden">
-            <div
-              className="h-full bg-[var(--status-green)] transition-all duration-150"
-              style={{ width: `${Math.min(100, Math.max(0, Number(conv.progress || 0)))}%` }}
-            />
-          </div>
-        </section>
-      )}
+          }
+        />
 
-      {/* Main Library Panel */}
-      <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)] p-3.5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <strong className="text-[14.5px]">보관함 · MP4</strong>
-            <span className="text-[12px] text-[var(--text-tertiary)] tabular">
-              총 {library?.total_count ?? files.length}개 ({library?.total_size_label ?? "0 B"})
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                void apiRequest("/api/files/open-folder", {
-                  method: "POST",
-                  body: { streamer_id: streamerFilter === "all" ? "" : streamerFilter },
-                })
-              }
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              폴더 열기
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => void refetch()} disabled={isFetching}>
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
-            </Button>
-          </div>
-        </div>
+        <ConverterActionBar
+          unconvertedCount={unconvertedCount}
+          selectedCount={selectedPaths.size}
+          onConvertSelected={() => enqueueConvert("selected", Array.from(selectedPaths), false)}
+          onConvertAll={() => enqueueConvert("all")}
+        />
 
-        {/* Contextual Conversion Bar */}
-        {(unconvertedCount > 0 || selectedPaths.size > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)]">
-            <span className="text-[12.5px] text-[var(--text-secondary)] tabular">
-              미변환 TS {unconvertedCount}개 · 선택됨 {selectedPaths.size}개
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={selectedPaths.size === 0}
-                onClick={() => void enqueueConvert("selected", Array.from(selectedPaths), false)}
-              >
-                선택 변환 ({selectedPaths.size})
-              </Button>
-              <Button
-                size="xs"
-                variant="primary"
-                disabled={unconvertedCount === 0}
-                onClick={() => void enqueueConvert("all")}
-              >
-                전체 MP4 변환
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Filters */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex p-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-inset)] gap-1">
             {[
@@ -278,18 +226,22 @@ export function LibraryTab({
           </div>
 
           <div className="relative w-full sm:w-auto">
-            <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+            <AppIcon
+              icon={AppIcons.search}
+              size="sm"
+              className="text-[var(--text-tertiary)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <Input
+              uiSize="sm"
               type="search"
               value={rawSearch}
               onChange={(e) => setRawSearch(e.target.value)}
               placeholder="파일명 · 스트리머 검색"
-              className="h-10 sm:h-8 pl-8 pr-2.5 w-full sm:w-[210px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[14px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+              className="h-10 sm:h-8 pl-8 pr-2.5 w-full sm:w-[210px] text-[14px] sm:text-[12.5px]"
             />
           </div>
         </div>
 
-        {/* Streamer Chips */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -327,191 +279,17 @@ export function LibraryTab({
           ))}
         </div>
 
-        {/* Table */}
-        {filteredFiles.length === 0 ? (
-          <div className="py-10 text-center text-[13px] text-[var(--text-tertiary)]">
-            표시할 녹화·변환 파일이 없습니다.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-[12.5px]">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-[11.5px] text-[var(--text-tertiary)]">
-                  {hasAnyConvertible && (
-                    <th className="py-2 pr-2 w-7">
-                      <input
-                        type="checkbox"
-                        checked={allVisibleSelected}
-                        onChange={(e) => {
-                          const next = new Set(selectedPaths);
-                          if (e.target.checked) {
-                            convertibleVisible.forEach((f) => next.add(f.rel_path));
-                          } else {
-                            convertibleVisible.forEach((f) => next.delete(f.rel_path));
-                          }
-                          setSelectedPaths(next);
-                        }}
-                        aria-label="전체 선택"
-                      />
-                    </th>
-                  )}
-                  <th className="py-2 pr-3 font-semibold">파일</th>
-                  <th className="py-2 px-2 font-semibold w-[96px]">크기</th>
-                  <th className="py-2 pl-2 font-semibold text-right w-[220px]">작업</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredFiles.map((f) => {
-                  const canConvert = f.ext === ".ts" && !f.is_recording;
-                  return (
-                    <tr
-                      key={f.rel_path}
-                      className="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-surface-hover)]"
-                    >
-                      {hasAnyConvertible && (
-                        <td className="py-2 pr-2">
-                          {canConvert && (
-                            <input
-                              type="checkbox"
-                              checked={selectedPaths.has(f.rel_path)}
-                              onChange={(e) => {
-                                const next = new Set(selectedPaths);
-                                if (e.target.checked) next.add(f.rel_path);
-                                else next.delete(f.rel_path);
-                                setSelectedPaths(next);
-                              }}
-                              aria-label={`${f.filename} 선택`}
-                            />
-                          )}
-                        </td>
-                      )}
-                      <td className="py-2 pr-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {f.thumb_url && (
-                            <img
-                              src={f.thumb_url}
-                              alt=""
-                              loading="lazy"
-                              className="w-[64px] h-[36px] rounded object-cover shrink-0 border border-[var(--border)] bg-[var(--bg-inset)]"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void apiRequest("/api/files/open-external", {
-                                    method: "POST",
-                                    body: { rel_path: f.rel_path },
-                                  })
-                                }
-                                className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent-text)] text-left truncate max-w-[420px] cursor-pointer"
-                              >
-                                {f.filename}
-                              </button>
-                              {f.is_recording ? (
-                                <Badge tone="red">● 녹화 중</Badge>
-                              ) : f.ext === ".ts" && !f.has_mp4 ? (
-                                <Badge tone="amber">미변환 TS</Badge>
-                              ) : f.ext === ".ts" ? (
-                                <Badge tone="muted">원본 TS</Badge>
-                              ) : f.is_vod ? (
-                                <Badge tone="green">VOD</Badge>
-                              ) : null}
-                            </div>
-                            <div className="text-[11.5px] text-[var(--text-tertiary)] mt-0.5">
-                              {f.streamer_name || f.streamer_id} · {f.modified_label || ""}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-2 px-2 mono tabular text-[var(--text-secondary)] whitespace-nowrap">
-                        {f.size_label || ""}
-                      </td>
-                      <td className="py-2 pl-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          {canConvert && (
-                            <Button
-                              size="xs"
-                              variant={f.has_mp4 ? "ghost" : "secondary"}
-                              onClick={() =>
-                                void enqueueConvert("selected", [f.rel_path], Boolean(f.has_mp4))
-                              }
-                            >
-                              {f.has_mp4 ? "재변환" : "변환"}
-                            </Button>
-                          )}
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            title="볼 영상에 추가"
-                            aria-label="볼 영상에 추가"
-                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
-                            onClick={() =>
-                              void quickAddToWatchlist(
-                                {
-                                  url: f.rel_path,
-                                  title: f.filename,
-                                  channel: f.streamer_name || f.streamer_id,
-                                  platform: "streamrecorderJS",
-                                },
-                                showToast,
-                              )
-                            }
-                          >
-                            <BookmarkPlus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            title="기본 앱으로 열기"
-                            aria-label="기본 앱으로 열기"
-                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
-                            onClick={() =>
-                              void apiRequest("/api/files/open-external", {
-                                method: "POST",
-                                body: { rel_path: f.rel_path },
-                              })
-                            }
-                          >
-                            <ExternalLink className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            title="폴더에서 보기"
-                            aria-label="폴더에서 보기"
-                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
-                            onClick={() =>
-                              void apiRequest("/api/files/open-folder", {
-                                method: "POST",
-                                body: { rel_path: f.rel_path },
-                              })
-                            }
-                          >
-                            <FolderOpen className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            title="삭제"
-                            aria-label="삭제"
-                            className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0"
-                            disabled={Boolean(f.is_recording)}
-                            onClick={() => handleDeleteFile(f)}
-                          >
-                            <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--status-red-text)]" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+        <LibraryFileList
+          files={filteredFiles}
+          convertibleVisible={convertibleVisible}
+          hasAnyConvertible={hasAnyConvertible}
+          allVisibleSelected={allVisibleSelected}
+          selectedPaths={selectedPaths}
+          onSelectionChange={setSelectedPaths}
+          onConvertFile={(f) => enqueueConvert("selected", [f.rel_path], Boolean(f.has_mp4))}
+          onDeleteFile={handleDeleteFile}
+        />
+      </Panel>
 
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
     </div>

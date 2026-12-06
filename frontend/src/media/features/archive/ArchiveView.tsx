@@ -1,5 +1,7 @@
+// 역할: 영상 보관함 아카이브 뷰의 최근 재생 셸프, 스트리머 칩 및 영상 그리드 컴포넌트
+
 import { useMemo, useState } from "react";
-import { Clock, Trash2 } from "lucide-react";
+import { AppIcon, AppIcons, EmptyState, IconButton } from "@/shared/components/ui";
 import { cn } from "@/shared/utils/cn";
 import { formatBytes, formatDuration, formatTimeAgo } from "@/shared/utils/format";
 import type { MediaStreamerChip, MediaVideoItem } from "@/media/types";
@@ -70,15 +72,15 @@ function VideoCard({
           </span>
           <div className="flex items-center gap-2 shrink-0 tabular">
             <span>{formatBytes(v.size_bytes)}</span>
-            <button
-              type="button"
+            <IconButton
               onClick={() => onDeleteVideo(v)}
               title="영상 삭제"
               aria-label="영상 삭제"
-              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-[32px] sm:min-h-[32px] -mr-1.5 -my-1.5 sm:-mr-1 sm:-my-1 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] active:bg-[var(--status-red-tint)] active:text-[var(--status-red-text)] cursor-pointer transition-colors"
+              variant="danger"
+              className="min-w-[40px] min-h-[40px] sm:min-w-[32px] sm:min-h-[32px] w-auto h-auto -mr-1.5 -my-1.5 sm:-mr-1 sm:-my-1 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] active:bg-[var(--status-red-tint)] active:text-[var(--status-red-text)]"
             >
-              <Trash2 className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
-            </button>
+              <AppIcon icon={AppIcons.delete} className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
+            </IconButton>
           </div>
         </div>
       </div>
@@ -149,7 +151,7 @@ export function ArchiveView({
           className="flex flex-col gap-2 pb-3.5 border-b border-[var(--border)]"
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <Clock className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
+            <AppIcon icon={AppIcons.clock} size="sm" className="text-[var(--accent-text)]" />
             <h2 className="m-0 text-[13.5px] font-bold text-[var(--text-primary)] tracking-tight">
               최근 재생한 영상
             </h2>
@@ -210,14 +212,12 @@ export function ArchiveView({
 
       {/* Video Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] py-14 px-4 text-center">
-          <p className="text-[14.5px] font-semibold text-[var(--text-secondary)] m-0">
-            재생 가능한 MP4 영상이 없습니다
-          </p>
-          <p className="text-[12px] text-[var(--text-tertiary)] mt-1.5 m-0">
-            녹화 후 MP4 변환이 완료되거나 VOD 복구로 내려받은 영상이 자동으로 표시됩니다.
-          </p>
-        </div>
+        <EmptyState
+          dashed
+          title="재생 가능한 MP4 영상이 없습니다"
+          description="녹화 후 MP4 변환이 완료되거나 VOD 복구로 내려받은 영상이 자동으로 표시됩니다."
+          className="bg-[var(--bg-surface)] py-14"
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
           {filtered.map((v) => (

@@ -223,14 +223,3 @@ export interface UnifiedState {
   disk: DiskSpace;
   tools: ToolsStatus;
 }
-
-export const PROFILE_COLORS = [
-  "#6B8EF2",
-  "#30A46C",
-  "#E5484D",
-  "#E59838",
-  "#8B5CF6",
-  "#EC4899",
-  "#14B8A6",
-  "#64748B",
-];

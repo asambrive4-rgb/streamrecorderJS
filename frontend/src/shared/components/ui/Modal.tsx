@@ -1,7 +1,9 @@
+// 역할: Radix Dialog 기반 모달·확인 다이얼로그·입력 프롬프트 UI 프리미티브
+
 import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import { Button } from "./Button";
+import { AppIcon, AppIcons } from "./Icons";
 import { cn } from "@/shared/utils/cn";
 
 export interface ModalProps {
@@ -42,7 +44,7 @@ export function Modal({
                 aria-label="닫기"
                 className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <AppIcon icon={AppIcons.close} size="md" />
               </button>
             </Dialog.Close>
           </div>

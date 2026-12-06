@@ -1,80 +1,26 @@
+// 역할: 미디어 플레이어 전체 화면 오버레이 오케스트레이터(재생·제스처·HUD·진행률 저장 조율)
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  Expand,
-  FastForward,
-  Lock,
-  Maximize,
-  Minimize,
-  MoreVertical,
-  Pause,
-  Play,
-  Rewind,
-  RotateCw,
-  Shrink,
-  Sun,
-  Unlock,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
+import { AppIcon, AppIcons } from "@/shared/components/ui";
 import { cn } from "@/shared/utils/cn";
-import { formatBytes, formatDuration } from "@/shared/utils/format";
+import { formatDuration } from "@/shared/utils/format";
 import type { MediaPrefs, MediaVideoItem } from "@/media/types";
+import { PlayerControlBar, PlayerTouchCenterControls } from "./components/PlayerControls";
+import { PlayerSeekBar } from "./components/PlayerSeekBar";
+import { PlayerTopBar } from "./components/PlayerTopBar";
+import { usePlayerGestures } from "./hooks/usePlayerGestures";
+import { usePreviewFrameCache } from "./hooks/usePreviewFrameCache";
+import {
+  __resetInputModeForTests,
+  getInitialInputMode,
+  HUD_HIDE_DELAY_MOUSE_MS,
+  HUD_HIDE_DELAY_TOUCH_MS,
+  setLastInputMode,
+  SPEEDS,
+} from "./playerUtils";
 
-const SPEEDS = [1.0, 1.25, 1.5, 1.75, 2.0];
-const DOUBLE_TAP_WINDOW_MS = 280;
-const GESTURE_DEADZONE_PX = 14;
-const EDGE_GUARD_PX = 24;
-const HUD_HIDE_DELAY_MOUSE_MS = 1600;
-const HUD_HIDE_DELAY_TOUCH_MS = 2800;
-const PREVIEW_CACHE_MAX = 160;
-
-let lastInputMode: "mouse" | "touch" | null = null;
-let pointerListenerAttached = false;
-
-function ensureGlobalPointerListener() {
-  if (pointerListenerAttached || typeof window === "undefined" || typeof document === "undefined") {
-    return;
-  }
-  pointerListenerAttached = true;
-  document.addEventListener(
-    "pointerdown",
-    (e) => {
-      if (!e.pointerType) return;
-      lastInputMode = e.pointerType === "mouse" ? "mouse" : "touch";
-    },
-    { capture: true, passive: true },
-  );
-}
-
-ensureGlobalPointerListener();
-
-function getInitialInputMode(): "mouse" | "touch" {
-  ensureGlobalPointerListener();
-  if (lastInputMode) return lastInputMode;
-  if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)")?.matches) {
-    return "touch";
-  }
-  return "mouse";
-}
-
-export function __resetInputModeForTests() {
-  lastInputMode = null;
-}
-
-function formatBroadcastClock(startEpochMs: number, offsetSec: number): string {
-  const d = new Date(startEpochMs + offsetSec * 1000);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
+export { __resetInputModeForTests };
 
 export function PlayerOverlay({
   videoItem,
@@ -127,7 +73,7 @@ function PlayerSurface({
   const [inputMode, setInputMode] = useState<"mouse" | "touch">(getInitialInputMode);
   const inputModeRef = useRef<"mouse" | "touch">(inputMode);
   const updateInputMode = useCallback((mode: "mouse" | "touch") => {
-    lastInputMode = mode;
+    setLastInputMode(mode);
     inputModeRef.current = mode;
     setInputMode(mode);
   }, []);
@@ -149,39 +95,11 @@ function PlayerSurface({
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [isSeekingBar, setIsSeekingBar] = useState(false);
   const [dragTimeSec, setDragTimeSec] = useState<number | null>(null);
-
-  // Overlays
   const [miniOsd, setMiniOsd] = useState<string | null>(null);
-  const [doubleTapRipple, setDoubleTapRipple] = useState<{
-    side: "left" | "right";
-    label: string;
-  } | null>(null);
-  const [gestureFeedback, setGestureFeedback] = useState<{
-    kind: "seek" | "volume" | "brightness";
-    primary: string;
-    secondary?: string;
-    ratio?: number | null;
-    muted?: boolean;
-    imgUrl?: string | null;
-  } | null>(null);
-
-  // Seekbar preview state
-  const [seekPreview, setSeekPreview] = useState<{
-    visible: boolean;
-    xPct: number;
-    timeSec: number;
-    imgUrl: string | null;
-  }>({ visible: false, xPct: 0, timeSec: 0, imgUrl: null });
-
-  const previewCacheRef = useRef<Map<number, string>>(new Map());
-  const previewAbortRef = useRef<AbortController | null>(null);
-  const previewDebounceRef = useRef<number | null>(null);
 
   const hudTimerRef = useRef<number | null>(null);
   const miniOsdTimerRef = useRef<number | null>(null);
   const unlockTimerRef = useRef<number | null>(null);
-  const rippleTimerRef = useRef<number | null>(null);
-  const gestureHideTimerRef = useRef<number | null>(null);
   const volSaveTimerRef = useRef<number | null>(null);
   const suppressMouseHudUntilRef = useRef(0);
 
@@ -196,6 +114,9 @@ function PlayerSurface({
     isMountedItemRef.current = videoItem;
   }, [videoItem]);
 
+  const { seekPreview, setSeekPreview, requestPreviewFrame, clearPreviewCache } =
+    usePreviewFrameCache(videoItem);
+
   const getEffectiveDuration = useCallback(() => {
     const v = videoRef.current;
     const vd = v && Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
@@ -206,21 +127,6 @@ function PlayerSurface({
     setMiniOsd(msg);
     if (miniOsdTimerRef.current) window.clearTimeout(miniOsdTimerRef.current);
     miniOsdTimerRef.current = window.setTimeout(() => setMiniOsd(null), 1300);
-  }, []);
-
-  const clearPreviewCache = useCallback(() => {
-    if (previewDebounceRef.current) {
-      window.clearTimeout(previewDebounceRef.current);
-      previewDebounceRef.current = null;
-    }
-    if (previewAbortRef.current) {
-      previewAbortRef.current.abort();
-      previewAbortRef.current = null;
-    }
-    for (const url of previewCacheRef.current.values()) {
-      URL.revokeObjectURL(url);
-    }
-    previewCacheRef.current.clear();
   }, []);
 
   const hideHud = useCallback(() => {
@@ -269,7 +175,6 @@ function PlayerSurface({
       const item = isMountedItemRef.current;
       const v = videoRef.current;
       if (!item || !v) return;
-      // Guard against overwriting saved resume with 0 before pendingResumePos is applied
       if (pendingResumePosRef.current !== null && v.currentTime < 1) return;
 
       const now = Date.now();
@@ -403,7 +308,50 @@ function PlayerSurface({
     }
   };
 
-  // Lifecycle when PlayerSurface mounts for videoItem
+  const handleUnlockTemp = useCallback(() => {
+    setShowUnlockBtn(true);
+    if (unlockTimerRef.current) window.clearTimeout(unlockTimerRef.current);
+    unlockTimerRef.current = window.setTimeout(() => setShowUnlockBtn(false), 2500);
+  }, []);
+
+  const {
+    doubleTapRipple,
+    gestureFeedback,
+    handleVideoPointerDown,
+    handleVideoPointerMove,
+    handleVideoPointerUp,
+    handleVideoPointerCancel,
+  } = usePlayerGestures({
+    videoItem,
+    stageRef,
+    videoRef,
+    volume,
+    brightness,
+    playbackRate,
+    hudVisible,
+    isHudLocked,
+    moreMenuOpen,
+    setMoreMenuOpen,
+    setVolume,
+    setIsMuted,
+    setPlaybackRate,
+    setBrightness,
+    updateInputMode,
+    getEffectiveDuration,
+    seekToSafe,
+    saveProgress,
+    scheduleVolumeSave,
+    showHud,
+    hideHud,
+    showMiniOsdText,
+    togglePlayQuiet,
+    toggleFullscreen,
+    handleUnlockTemp,
+    requestPreviewFrame,
+    onClose,
+    onPrefsUpdated,
+  });
+
   useEffect(() => {
     const v = videoRef.current;
     const pos = Number(videoItem.position || 0);
@@ -428,7 +376,6 @@ function PlayerSurface({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoItem.id]);
 
-  // Fullscreen listener + pagehide / visibilitychange save
   useEffect(() => {
     if (!videoItem) return;
     const onFsChange = () => {
@@ -461,162 +408,6 @@ function PlayerSurface({
     };
   }, [videoItem, saveProgress]);
 
-  // PC Keyboard controls (distraction-free: minimal miniOsd only)
-  useEffect(() => {
-    if (!videoItem) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
-      const v = videoRef.current;
-      if (!v) return;
-      const key = e.key;
-
-      if (key === "Escape") {
-        e.preventDefault();
-        if (moreMenuOpen) {
-          setMoreMenuOpen(false);
-          return;
-        }
-        if (!document.fullscreenElement) {
-          saveProgress(true);
-          onClose();
-        }
-        return;
-      }
-
-      if (key === "ArrowLeft" || key === "ArrowRight") {
-        e.preventDefault();
-        const base = e.ctrlKey ? 60 : e.shiftKey ? 30 : 5;
-        const delta = key === "ArrowLeft" ? -base : base;
-        const next = seekToSafe(v.currentTime + delta);
-        if (next !== null) {
-          saveProgress(false);
-          showMiniOsdText(`${delta > 0 ? `+${delta}` : delta}초 · ${formatDuration(next)}`);
-        }
-        return;
-      }
-
-      if (key === " " || key === "k" || key === "K") {
-        e.preventDefault();
-        togglePlayQuiet();
-        showMiniOsdText(v.paused ? "재생" : "일시정지");
-        return;
-      }
-
-      if (key === "ArrowUp" || key === "ArrowDown") {
-        e.preventDefault();
-        const nextVol = Math.min(1, Math.max(0, v.volume + (key === "ArrowUp" ? 0.05 : -0.05)));
-        v.volume = nextVol;
-        v.muted = nextVol === 0;
-        setVolume(nextVol);
-        setIsMuted(v.muted);
-        scheduleVolumeSave(nextVol);
-        showMiniOsdText(`볼륨 ${Math.round(nextVol * 100)}%`);
-        return;
-      }
-
-      if (key === "m" || key === "M") {
-        e.preventDefault();
-        v.muted = !v.muted;
-        setIsMuted(v.muted);
-        showMiniOsdText(v.muted ? "음소거" : `음소거 해제 (${Math.round(v.volume * 100)}%)`);
-        return;
-      }
-
-      if (key === "f" || key === "F") {
-        if (e.repeat) return;
-        e.preventDefault();
-        void toggleFullscreen();
-        return;
-      }
-
-      if (key === "[" || key === "]") {
-        e.preventDefault();
-        const curIdx = SPEEDS.indexOf(playbackRate);
-        const idx = curIdx >= 0 ? curIdx : 0;
-        const nextIdx = key === "[" ? Math.max(0, idx - 1) : Math.min(SPEEDS.length - 1, idx + 1);
-        const nextRate = SPEEDS[nextIdx];
-        v.playbackRate = nextRate;
-        setPlaybackRate(nextRate);
-        void apiRequest<{ prefs?: MediaPrefs }>("/api/prefs", {
-          method: "POST",
-          body: { playbackRate: nextRate },
-        }).then((r) => r?.prefs && onPrefsUpdated(r.prefs));
-        showMiniOsdText(`${nextRate}x 속도`);
-        return;
-      }
-
-      if (key === "Home" || key === "0") {
-        e.preventDefault();
-        seekToSafe(0);
-        saveProgress(true);
-        showMiniOsdText("처음부터 (00:00)");
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    videoItem,
-    moreMenuOpen,
-    playbackRate,
-    onClose,
-    onPrefsUpdated,
-    saveProgress,
-    scheduleVolumeSave,
-    seekToSafe,
-    showMiniOsdText,
-    toggleFullscreen,
-    togglePlayQuiet,
-  ]);
-
-  // Seekbar frame preview loader (2s quantized, 65ms debounce, 160-LRU cache)
-  const requestPreviewFrame = useCallback(
-    (sec: number, onFrameUrl?: (url: string) => void) => {
-      const item = isMountedItemRef.current;
-      if (!item) return;
-      const bucket = Math.round(Math.max(0, sec) / 2) * 2;
-      const cached = previewCacheRef.current.get(bucket);
-      if (cached) {
-        previewCacheRef.current.delete(bucket);
-        previewCacheRef.current.set(bucket, cached);
-        if (onFrameUrl) onFrameUrl(cached);
-        else setSeekPreview((p) => ({ ...p, imgUrl: cached }));
-        return;
-      }
-      if (previewDebounceRef.current) window.clearTimeout(previewDebounceRef.current);
-      previewDebounceRef.current = window.setTimeout(async () => {
-        if (previewAbortRef.current) previewAbortRef.current.abort();
-        const ctrl = new AbortController();
-        previewAbortRef.current = ctrl;
-        try {
-          const res = await fetch(`${item.preview_url}?t=${bucket}`, { signal: ctrl.signal });
-          if (!res.ok) return;
-          const blob = await res.blob();
-          if (isMountedItemRef.current?.id !== item.id) return;
-          const objUrl = URL.createObjectURL(blob);
-          const map = previewCacheRef.current;
-          if (map.size >= PREVIEW_CACHE_MAX) {
-            const oldestKey = map.keys().next().value;
-            if (oldestKey !== undefined) {
-              const oldUrl = map.get(oldestKey);
-              if (oldUrl) URL.revokeObjectURL(oldUrl);
-              map.delete(oldestKey);
-            }
-          }
-          map.set(bucket, objUrl);
-          if (onFrameUrl) onFrameUrl(objUrl);
-          else setSeekPreview((p) => ({ ...p, imgUrl: objUrl }));
-        } catch {
-          // aborted or failed
-        }
-      }, 65);
-    },
-    [],
-  );
-
-  // Seekbar pointer handlers
   const updateSeekPreviewAtClientX = useCallback(
     (clientX: number) => {
       const el = seekWrapRef.current;
@@ -629,250 +420,8 @@ function PlayerSurface({
       requestPreviewFrame(sec);
       return sec;
     },
-    [getEffectiveDuration, requestPreviewFrame],
+    [getEffectiveDuration, requestPreviewFrame, setSeekPreview],
   );
-
-  // Touch Gestures & Video Surface Pointer Handling
-  const touchPointersRef = useRef<Set<number>>(new Set());
-  const lastTapRef = useRef<{ time: number; side: "left" | "right" | null; accumSec: number }>({
-    time: 0,
-    side: null,
-    accumSec: 0,
-  });
-  const singleTapTimerRef = useRef<number | null>(null);
-  const videoGestureRef = useRef<{
-    pointerId: number;
-    pointerType: string;
-    startX: number;
-    startY: number;
-    rect: DOMRect;
-    nearEdge: boolean;
-    axis: null | "ignore" | "seek" | "volume" | "brightness";
-    startTime: number;
-    targetTime: number;
-    startVolume: number;
-    startBrightness: number;
-    side: "left" | "right";
-  } | null>(null);
-
-  const triggerRipple = (side: "left" | "right", accumSec: number) => {
-    const label = accumSec > 0 ? `+${accumSec}초` : `${accumSec}초`;
-    setDoubleTapRipple({ side, label });
-    if (rippleTimerRef.current) window.clearTimeout(rippleTimerRef.current);
-    rippleTimerRef.current = window.setTimeout(() => setDoubleTapRipple(null), 480);
-  };
-
-  const handleUnlockTemp = () => {
-    setShowUnlockBtn(true);
-    if (unlockTimerRef.current) window.clearTimeout(unlockTimerRef.current);
-    unlockTimerRef.current = window.setTimeout(() => setShowUnlockBtn(false), 2500);
-  };
-
-  const handleVideoPointerDown = (e: React.PointerEvent<HTMLVideoElement>) => {
-    const pType = e.pointerType || "mouse";
-    updateInputMode(pType === "mouse" ? "mouse" : "touch");
-    if (pType === "mouse") {
-      if (e.button !== 0) return;
-      videoGestureRef.current = {
-        pointerId: e.pointerId,
-        pointerType: "mouse",
-        startX: e.clientX,
-        startY: e.clientY,
-        rect: stageRef.current?.getBoundingClientRect() || new DOMRect(),
-        nearEdge: false,
-        axis: null,
-        startTime: 0,
-        targetTime: 0,
-        startVolume: volume,
-        startBrightness: brightness,
-        side: "left",
-      };
-      return;
-    }
-
-    touchPointersRef.current.add(e.pointerId);
-    if (touchPointersRef.current.size > 1) {
-      videoGestureRef.current = null;
-      setGestureFeedback(null);
-      return;
-    }
-
-    const rect = stageRef.current?.getBoundingClientRect() || new DOMRect();
-    const nearEdge = e.clientY - rect.top < EDGE_GUARD_PX || rect.bottom - e.clientY < EDGE_GUARD_PX;
-    const v = videoRef.current;
-
-    videoGestureRef.current = {
-      pointerId: e.pointerId,
-      pointerType: pType,
-      startX: e.clientX,
-      startY: e.clientY,
-      rect,
-      nearEdge,
-      axis: null,
-      startTime: Number(v?.currentTime || 0),
-      targetTime: Number(v?.currentTime || 0),
-      startVolume: Number(v?.volume ?? volume),
-      startBrightness: brightness,
-      side: e.clientX - rect.left < rect.width * 0.5 ? "left" : "right",
-    };
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleVideoPointerMove = (e: React.PointerEvent<HTMLVideoElement>) => {
-    const g = videoGestureRef.current;
-    if (!g || g.pointerId !== e.pointerId || g.pointerType === "mouse") return;
-    if (isHudLocked) return;
-    if (touchPointersRef.current.size > 1) {
-      videoGestureRef.current = null;
-      setGestureFeedback(null);
-      return;
-    }
-
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-    const dur = getEffectiveDuration();
-
-    if (!g.axis) {
-      if (Math.hypot(dx, dy) < GESTURE_DEADZONE_PX) return;
-      if (Math.abs(dx) >= Math.abs(dy)) {
-        if (dur <= 0) {
-          g.axis = "ignore";
-          return;
-        }
-        g.axis = "seek";
-      } else {
-        if (g.nearEdge) {
-          g.axis = "ignore";
-          return;
-        }
-        g.axis = g.side === "right" ? "volume" : "brightness";
-      }
-      if (singleTapTimerRef.current) {
-        window.clearTimeout(singleTapTimerRef.current);
-        singleTapTimerRef.current = null;
-      }
-    }
-
-    if (g.axis === "ignore") return;
-
-    if (g.axis === "seek") {
-      const width = Math.max(200, g.rect.width || window.innerWidth);
-      const spanSec = Math.min(Math.max(dur * 0.25, 30), 90);
-      const target = Math.max(0, Math.min(dur, g.startTime + (dx / width) * spanSec));
-      const delta = Math.round(target - g.startTime);
-      g.targetTime = target;
-      setGestureFeedback((prev) => ({
-        kind: "seek",
-        primary: formatDuration(target),
-        secondary: delta >= 0 ? `+${delta}초` : `${delta}초`,
-        ratio: null,
-        imgUrl: prev?.kind === "seek" ? prev.imgUrl : null,
-      }));
-      requestPreviewFrame(target, (url) => {
-        setGestureFeedback((prev) => (prev && prev.kind === "seek" ? { ...prev, imgUrl: url } : prev));
-      });
-    } else if (g.axis === "volume") {
-      const spanPx = Math.max(180, (g.rect.height || window.innerHeight) * 0.55);
-      const nextVol = Math.min(1, Math.max(0, g.startVolume + -dy / spanPx));
-      if (videoRef.current) {
-        videoRef.current.volume = nextVol;
-        videoRef.current.muted = nextVol === 0;
-      }
-      setVolume(nextVol);
-      setIsMuted(nextVol === 0);
-      scheduleVolumeSave(nextVol);
-      setGestureFeedback({
-        kind: "volume",
-        primary: `${Math.round(nextVol * 100)}%`,
-        ratio: nextVol,
-        muted: nextVol === 0,
-      });
-    } else if (g.axis === "brightness") {
-      const spanPx = Math.max(180, (g.rect.height || window.innerHeight) * 0.55);
-      const nextBri = Math.min(1.0, Math.max(0.25, g.startBrightness + -dy / spanPx));
-      setBrightness(nextBri);
-      setGestureFeedback({
-        kind: "brightness",
-        primary: `${Math.round(((nextBri - 0.25) / 0.75) * 100)}%`,
-        ratio: (nextBri - 0.25) / 0.75,
-      });
-    }
-  };
-
-  const handleVideoPointerUp = (e: React.PointerEvent<HTMLVideoElement>) => {
-    const g = videoGestureRef.current;
-    if (e.pointerType !== "mouse") touchPointersRef.current.delete(e.pointerId);
-    if (!g || g.pointerId !== e.pointerId) return;
-    videoGestureRef.current = null;
-
-    if (g.pointerType === "mouse") {
-      if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) <= 12) {
-        if (moreMenuOpen) setMoreMenuOpen(false);
-        else togglePlayQuiet();
-      }
-      return;
-    }
-
-    if (isHudLocked) {
-      lastTapRef.current = { time: 0, side: null, accumSec: 0 };
-      if (singleTapTimerRef.current) {
-        window.clearTimeout(singleTapTimerRef.current);
-        singleTapTimerRef.current = null;
-      }
-      handleUnlockTemp();
-      return;
-    }
-
-    if (g.axis === "seek") {
-      seekToSafe(g.targetTime);
-      saveProgress(true);
-    }
-    if (g.axis === "seek" || g.axis === "volume" || g.axis === "brightness") {
-      if (gestureHideTimerRef.current) window.clearTimeout(gestureHideTimerRef.current);
-      gestureHideTimerRef.current = window.setTimeout(() => setGestureFeedback(null), 550);
-      return;
-    }
-
-    // Tap gesture
-    const relX = g.rect.width > 0 ? (e.clientX - g.rect.left) / g.rect.width : 0.5;
-    const zone: "left" | "center" | "right" = relX < 0.35 ? "left" : relX > 0.65 ? "right" : "center";
-    const now = Date.now();
-
-    if (zone === "center") {
-      lastTapRef.current = { time: 0, side: null, accumSec: 0 };
-      if (hudVisible) hideHud();
-      else showHud(true);
-      return;
-    }
-
-    if (lastTapRef.current.side === zone && now - lastTapRef.current.time <= DOUBLE_TAP_WINDOW_MS) {
-      if (singleTapTimerRef.current) {
-        window.clearTimeout(singleTapTimerRef.current);
-        singleTapTimerRef.current = null;
-      }
-      const step = zone === "left" ? -5 : 5;
-      const nextAccum = lastTapRef.current.accumSec + step;
-      lastTapRef.current = { time: now, side: zone, accumSec: nextAccum };
-      if (videoRef.current && getEffectiveDuration() > 0) {
-        const t = seekToSafe(videoRef.current.currentTime + step);
-        if (t !== null) saveProgress(false);
-      }
-      triggerRipple(zone, nextAccum);
-      return;
-    }
-
-    lastTapRef.current = { time: now, side: zone, accumSec: 0 };
-    if (singleTapTimerRef.current) window.clearTimeout(singleTapTimerRef.current);
-    singleTapTimerRef.current = window.setTimeout(() => {
-      singleTapTimerRef.current = null;
-      if (hudVisible) hideHud();
-      else showHud(true);
-    }, DOUBLE_TAP_WINDOW_MS);
-  };
 
   const finishSeekDrag = useCallback(
     (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
@@ -895,7 +444,7 @@ function PlayerSurface({
       }
       showHud(true);
     },
-    [saveProgress, seekToSafe, showHud],
+    [saveProgress, seekToSafe, setSeekPreview, showHud],
   );
 
   const mutedRanges = videoItem.muted_ranges;
@@ -906,6 +455,7 @@ function PlayerSurface({
 
   const displayedTime = dragTimeSec ?? currentTime;
   const progressPct = duration > 0 ? Math.min(100, Math.max(0, (displayedTime / duration) * 100)) : 0;
+  const hudActive = hudVisible && !isHudLocked;
 
   return (
     <div
@@ -942,10 +492,7 @@ function PlayerSurface({
           onPointerDown={handleVideoPointerDown}
           onPointerMove={handleVideoPointerMove}
           onPointerUp={handleVideoPointerUp}
-          onPointerCancel={(e) => {
-            touchPointersRef.current.delete(e.pointerId);
-            videoGestureRef.current = null;
-          }}
+          onPointerCancel={handleVideoPointerCancel}
           onDoubleClick={(e) => {
             if (inputMode === "mouse") {
               e.preventDefault();
@@ -1033,11 +580,10 @@ function PlayerSurface({
             )}
           >
             <div className="flex flex-col items-center gap-1 text-white font-bold">
-              {doubleTapRipple.side === "left" ? (
-                <Rewind className="w-7 h-7" />
-              ) : (
-                <FastForward className="w-7 h-7" />
-              )}
+              <AppIcon
+                icon={doubleTapRipple.side === "left" ? AppIcons.rewind : AppIcons.fastForward}
+                className="w-7 h-7"
+              />
               <span className="text-[14px] tabular">{doubleTapRipple.label}</span>
             </div>
           </div>
@@ -1052,13 +598,9 @@ function PlayerSurface({
               </div>
             )}
             {gestureFeedback.kind === "brightness" ? (
-              <Sun className="w-4 h-4" />
+              <AppIcon icon={AppIcons.sun} size="md" />
             ) : gestureFeedback.kind === "volume" ? (
-              gestureFeedback.muted ? (
-                <VolumeX className="w-4 h-4" />
-              ) : (
-                <Volume2 className="w-4 h-4" />
-              )
+              <AppIcon icon={gestureFeedback.muted ? AppIcons.volumeMute : AppIcons.volume} size="md" />
             ) : null}
             <span className="font-bold text-[14px] tabular">{gestureFeedback.primary}</span>
             {gestureFeedback.secondary && (
@@ -1143,7 +685,7 @@ function PlayerSurface({
             className="absolute left-1/2 -translate-x-1/2 z-30 px-3.5 py-2 rounded-full bg-black/80 border border-white/20 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             style={{ bottom: "max(2rem, calc(1rem + env(safe-area-inset-bottom)))" }}
           >
-            <Unlock className="w-4 h-4" />
+            <AppIcon icon={AppIcons.unlock} size="md" />
             잠금 해제
           </button>
         )}
@@ -1152,134 +694,50 @@ function PlayerSurface({
         <div
           className={cn(
             "absolute inset-0 flex flex-col justify-between transition-opacity duration-200 pointer-events-none",
-            hudVisible && !isHudLocked ? "opacity-100" : "opacity-0",
+            hudActive ? "opacity-100" : "opacity-0",
           )}
         >
-          {/* Top HUD */}
-          <div
-            className={cn(
-              "p-3 sm:px-4 bg-gradient-to-b from-black/75 to-transparent flex items-center justify-between gap-3",
-              hudVisible && !isHudLocked ? "pointer-events-auto" : "pointer-events-none",
-            )}
-            style={{
-              paddingTop: "max(0.75rem, env(safe-area-inset-top))",
-              paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
-              paddingRight: "max(0.75rem, env(safe-area-inset-right))",
+          <PlayerTopBar
+            videoItem={videoItem}
+            hudActive={hudActive}
+            moreMenuOpen={moreMenuOpen}
+            onToggleMoreMenu={() => setMoreMenuOpen((v) => !v)}
+            onClose={() => {
+              saveProgress(true);
+              onClose();
             }}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                aria-label="뒤로가기"
-                onClick={() => {
-                  saveProgress(true);
-                  onClose();
-                }}
-                className="w-10 h-10 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center hover:bg-white/15 cursor-pointer shrink-0"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div className="min-w-0">
-                <div className="font-bold text-[14px] truncate">{videoItem.title || videoItem.filename}</div>
-                <div className="text-[11.5px] text-white/70 truncate tabular">
-                  {videoItem.streamer_name || videoItem.streamer_id}
-                  {videoItem.date ? ` · ${videoItem.date}` : ""} · {formatBytes(videoItem.size_bytes)}
-                </div>
-              </div>
-            </div>
+            onRestartFromBeginning={() => {
+              setMoreMenuOpen(false);
+              seekToSafe(0);
+              saveProgress(true);
+              void videoRef.current?.play().catch(() => {});
+            }}
+            onDeleteVideo={() => {
+              setMoreMenuOpen(false);
+              onDeleteVideo(videoItem);
+            }}
+          />
 
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                aria-label="플레이어 메뉴"
-                onClick={() => setMoreMenuOpen((v) => !v)}
-                className="w-10 h-10 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-              >
-                <MoreVertical className="w-5 h-5" />
-              </button>
-              {moreMenuOpen && (
-                <div className="absolute right-0 mt-1 w-44 p-1 rounded-[var(--radius-md)] border border-white/15 bg-zinc-900/95 shadow-xl flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreMenuOpen(false);
-                      seekToSafe(0);
-                      saveProgress(true);
-                      void videoRef.current?.play().catch(() => {});
-                    }}
-                    className="flex items-center min-h-[44px] sm:min-h-[36px] text-left px-3.5 py-2.5 sm:py-2 text-[14px] sm:text-[13px] rounded hover:bg-white/10 cursor-pointer"
-                  >
-                    처음부터 재생
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreMenuOpen(false);
-                      onDeleteVideo(videoItem);
-                    }}
-                    className="flex items-center min-h-[44px] sm:min-h-[36px] text-left px-3.5 py-2.5 sm:py-2 text-[14px] sm:text-[13px] text-red-400 rounded hover:bg-red-500/15 cursor-pointer"
-                  >
-                    영상 삭제
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Touch Center Overlay Controls */}
           {inputMode === "touch" && (
-            <div className="flex items-center justify-center pointer-events-none">
-              <div
-                className={cn(
-                  "inline-flex items-center gap-8",
-                  hudVisible && !isHudLocked ? "pointer-events-auto" : "pointer-events-none",
-                )}
-              >
-                <button
-                  type="button"
-                  aria-label="-5초"
-                  onClick={() => {
-                    if (videoRef.current) {
-                      const t = seekToSafe(videoRef.current.currentTime - 5);
-                      if (t !== null) saveProgress(false);
-                    }
-                    showHud(true);
-                  }}
-                  className="w-12 h-12 rounded-full bg-black/50 inline-flex items-center justify-center cursor-pointer"
-                >
-                  <Rewind className="w-6 h-6" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={isPlaying ? "일시정지" : "재생"}
-                  onClick={togglePlayQuiet}
-                  className="w-14 h-14 rounded-full bg-black/60 inline-flex items-center justify-center cursor-pointer"
-                >
-                  {isPlaying ? <Pause className="w-7 h-7" /> : <Play className="w-7 h-7 ml-0.5" />}
-                </button>
-                <button
-                  type="button"
-                  aria-label="+5초"
-                  onClick={() => {
-                    if (videoRef.current) {
-                      const t = seekToSafe(videoRef.current.currentTime + 5);
-                      if (t !== null) saveProgress(false);
-                    }
-                    showHud(true);
-                  }}
-                  className="w-12 h-12 rounded-full bg-black/50 inline-flex items-center justify-center cursor-pointer"
-                >
-                  <FastForward className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
+            <PlayerTouchCenterControls
+              hudActive={hudActive}
+              isPlaying={isPlaying}
+              onSeekDelta={(deltaSec) => {
+                if (videoRef.current) {
+                  const t = seekToSafe(videoRef.current.currentTime + deltaSec);
+                  if (t !== null) saveProgress(false);
+                }
+                showHud(true);
+              }}
+              onTogglePlay={togglePlayQuiet}
+            />
           )}
 
           {/* Bottom HUD */}
           <div
             className={cn(
               "p-3 sm:px-4 bg-gradient-to-t from-black/80 to-transparent flex flex-col gap-2",
-              hudVisible && !isHudLocked ? "pointer-events-auto" : "pointer-events-none",
+              hudActive ? "pointer-events-auto" : "pointer-events-none",
             )}
             style={{
               paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
@@ -1287,9 +745,14 @@ function PlayerSurface({
               paddingRight: "max(0.75rem, env(safe-area-inset-right))",
             }}
           >
-            {/* Seekbar with Hover Preview + Muted Ranges */}
-            <div
-              ref={seekWrapRef}
+            <PlayerSeekBar
+              seekWrapRef={seekWrapRef}
+              duration={duration}
+              progressPct={progressPct}
+              isSeekingBar={isSeekingBar}
+              seekPreview={seekPreview}
+              mutedRanges={videoItem.muted_ranges}
+              startEpochMs={videoItem.start_epoch_ms}
               onPointerDown={(e) => {
                 if (e.pointerType === "mouse" && e.button !== 0) return;
                 isSeekingBarRef.current = true;
@@ -1322,225 +785,63 @@ function PlayerSurface({
                   setSeekPreview((p) => ({ ...p, visible: false }));
                 }
               }}
-              className="relative h-10 sm:h-7 flex items-center cursor-pointer touch-none"
-            >
-              {/* Frame Preview Popup */}
-              {seekPreview.visible && duration > 0 && (
-                <div
-                  className={cn(
-                    "absolute -translate-x-1/2 z-30 flex flex-col items-center gap-1 pointer-events-none",
-                    isSeekingBar ? "bottom-12" : "bottom-8",
-                  )}
-                  style={{ left: `${Math.min(92, Math.max(8, seekPreview.xPct))}%` }}
-                >
-                  <div className="w-[176px] sm:w-[224px] aspect-video rounded-[var(--radius-sm)] overflow-hidden border border-white/25 bg-black shadow-xl">
-                    {seekPreview.imgUrl && (
-                      <img src={seekPreview.imgUrl} alt="" className="w-full h-full object-cover" />
-                    )}
-                  </div>
-                  <div className="px-2 py-0.5 rounded bg-black/85 text-[11.5px] font-bold mono tabular">
-                    {formatDuration(seekPreview.timeSec)}
-                    {videoItem.start_epoch_ms ? (
-                      <span className="ml-1.5 text-white/70 font-normal">
-                        {formatBroadcastClock(videoItem.start_epoch_ms, seekPreview.timeSec)}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              )}
+            />
 
-              <div
-                className={cn(
-                  "relative w-full rounded-full bg-white/25 transition-[height] duration-150",
-                  isSeekingBar ? "h-2" : "h-1.5",
-                )}
-              >
-                <div className="relative w-full h-full rounded-full overflow-hidden">
-                  {/* Muted range segments */}
-                  {duration > 0 &&
-                    videoItem.muted_ranges?.map(([s, end], idx) => {
-                      const left = Math.max(0, (s / duration) * 100);
-                      const width = Math.max(0.4, ((Math.min(duration, end) - s) / duration) * 100);
-                      return (
-                        <div
-                          key={idx}
-                          className="absolute top-0 bottom-0 bg-[var(--amber-track)]"
-                          style={{ left: `${left}%`, width: `${width}%` }}
-                        />
-                      );
-                    })}
-                  <div
-                    className="relative h-full bg-[var(--accent)]"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-                <div
-                  className={cn(
-                    "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[var(--accent)] shadow-md pointer-events-none transition-transform duration-150",
-                    isSeekingBar ? "scale-125" : "scale-100",
-                  )}
-                  style={{ left: `${progressPct}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Bottom Control Bar */}
-            <div className="flex items-center justify-between gap-2 text-[12.5px]">
-              <div className="flex items-center gap-1.5">
-                {inputMode === "mouse" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={togglePlayQuiet}
-                      className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-                    >
-                      {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => videoRef.current && seekToSafe(videoRef.current.currentTime - 5)}
-                      className="h-8 px-2 rounded hover:bg-white/15 text-[12px] cursor-pointer"
-                    >
-                      -5초
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => videoRef.current && seekToSafe(videoRef.current.currentTime + 5)}
-                      className="h-8 px-2 rounded hover:bg-white/15 text-[12px] cursor-pointer"
-                    >
-                      +5초
-                    </button>
-                  </>
-                )}
-
-                <span className="mono tabular text-[12px] px-1">
-                  {formatDuration(displayedTime)} / {formatDuration(duration)}
-                </span>
-
-                {inputMode === "mouse" && (
-                  <div className="hidden md:flex items-center gap-1.5 ml-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!videoRef.current) return;
-                        videoRef.current.muted = !videoRef.current.muted;
-                        setIsMuted(videoRef.current.muted);
-                      }}
-                      className="w-7 h-7 rounded inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-                    >
-                      {isMuted || volume === 0 ? (
-                        <VolumeX className="w-4 h-4" />
-                      ) : (
-                        <Volume2 className="w-4 h-4" />
-                      )}
-                    </button>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={isMuted ? 0 : volume}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (videoRef.current) {
-                          videoRef.current.volume = val;
-                          videoRef.current.muted = val === 0;
-                        }
-                        setVolume(val);
-                        setIsMuted(val === 0);
-                        scheduleVolumeSave(val);
-                      }}
-                      className="w-20 accent-[var(--accent)] cursor-pointer"
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {inputMode === "mouse" && (
-                  <span className="hidden lg:inline text-[11px] text-white/50 mr-2">
-                    ←/→ 5초 · Space 재생 · [ / ] 배속 · F 전체화면
-                  </span>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const idx = SPEEDS.indexOf(playbackRate);
-                    const next = SPEEDS[(idx + 1) % SPEEDS.length];
-                    if (videoRef.current) videoRef.current.playbackRate = next;
-                    setPlaybackRate(next);
-                    showHud(true);
-                    void apiRequest<{ prefs?: MediaPrefs }>("/api/prefs", {
-                      method: "POST",
-                      body: { playbackRate: next },
-                    }).then((r) => r?.prefs && onPrefsUpdated(r.prefs));
-                  }}
-                  className="h-10 sm:h-8 px-3 sm:px-2.5 rounded bg-white/10 hover:bg-white/20 text-[13.5px] sm:text-[12.5px] font-semibold tabular cursor-pointer"
-                >
-                  {playbackRate}x
-                </button>
-
-                {inputMode === "touch" && (
-                  <>
-                    <button
-                      type="button"
-                      title={videoFit === "cover" ? "화면 맞춤" : "화면 채우기"}
-                      aria-label={videoFit === "cover" ? "화면 맞춤" : "화면 채우기"}
-                      onClick={() => {
-                        const nextFit = videoFit === "cover" ? "contain" : "cover";
-                        setVideoFit(nextFit);
-                        showMiniOsdText(nextFit === "cover" ? "화면 채우기" : "화면 맞춤");
-                        showHud(true);
-                      }}
-                      className="w-10 h-10 sm:w-8 sm:h-8 rounded inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-                    >
-                      {videoFit === "cover" ? (
-                        <Shrink className="w-5 h-5 sm:w-4 sm:h-4" />
-                      ) : (
-                        <Expand className="w-5 h-5 sm:w-4 sm:h-4" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      title="화면 잠금"
-                      aria-label="화면 잠금"
-                      onClick={() => {
-                        setIsHudLocked(true);
-                        setHudVisible(false);
-                        handleUnlockTemp();
-                      }}
-                      className="w-10 h-10 sm:w-8 sm:h-8 rounded inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-                    >
-                      <Lock className="w-5 h-5 sm:w-4 sm:h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      title="화면 회전"
-                      aria-label="화면 회전"
-                      onClick={() => void handleRotateToggle()}
-                      className="w-10 h-10 sm:w-8 sm:h-8 rounded inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-                    >
-                      <RotateCw className="w-5 h-5 sm:w-4 sm:h-4" />
-                    </button>
-                  </>
-                )}
-
-                <button
-                  type="button"
-                  title="전체화면"
-                  aria-label="전체화면"
-                  onClick={() => void toggleFullscreen()}
-                  className="w-10 h-10 sm:w-8 sm:h-8 rounded inline-flex items-center justify-center hover:bg-white/15 cursor-pointer"
-                >
-                  {isFullscreen ? (
-                    <Minimize className="w-5 h-5 sm:w-4 sm:h-4" />
-                  ) : (
-                    <Maximize className="w-5 h-5 sm:w-4 sm:h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
+            <PlayerControlBar
+              inputMode={inputMode}
+              isPlaying={isPlaying}
+              displayedTime={displayedTime}
+              duration={duration}
+              volume={volume}
+              isMuted={isMuted}
+              playbackRate={playbackRate}
+              videoFit={videoFit}
+              isFullscreen={isFullscreen}
+              onTogglePlay={togglePlayQuiet}
+              onSeekDelta={(deltaSec) => {
+                if (videoRef.current) {
+                  seekToSafe(videoRef.current.currentTime + deltaSec);
+                }
+              }}
+              onToggleMute={() => {
+                if (!videoRef.current) return;
+                videoRef.current.muted = !videoRef.current.muted;
+                setIsMuted(videoRef.current.muted);
+              }}
+              onChangeVolume={(val) => {
+                if (videoRef.current) {
+                  videoRef.current.volume = val;
+                  videoRef.current.muted = val === 0;
+                }
+                setVolume(val);
+                setIsMuted(val === 0);
+                scheduleVolumeSave(val);
+              }}
+              onCycleSpeed={() => {
+                const idx = SPEEDS.indexOf(playbackRate);
+                const next = SPEEDS[(idx + 1) % SPEEDS.length];
+                if (videoRef.current) videoRef.current.playbackRate = next;
+                setPlaybackRate(next);
+                showHud(true);
+                void apiRequest<{ prefs?: MediaPrefs }>("/api/prefs", {
+                  method: "POST",
+                  body: { playbackRate: next },
+                }).then((r) => r?.prefs && onPrefsUpdated(r.prefs));
+              }}
+              onToggleFit={() => {
+                const nextFit = videoFit === "cover" ? "contain" : "cover";
+                setVideoFit(nextFit);
+                showMiniOsdText(nextFit === "cover" ? "화면 채우기" : "화면 맞춤");
+                showHud(true);
+              }}
+              onLockHud={() => {
+                setIsHudLocked(true);
+                setHudVisible(false);
+                handleUnlockTemp();
+              }}
+              onRotateToggle={() => void handleRotateToggle()}
+              onToggleFullscreen={() => void toggleFullscreen()}
+            />
           </div>
         </div>
       </div>

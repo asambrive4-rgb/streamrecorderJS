@@ -11,7 +11,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from ...config import PROJECT_ROOT, ConfigStore, open_with_default_app
-from ...watchlist_service import LOCAL_VIDEO_EXT_RE, WatchlistService
+from ...watchlist_metadata import LOCAL_VIDEO_EXT_RE
+from ...watchlist_service import WatchlistService
 from ..schemas import (
     OpenFolderResponse,
     WatchlistFolderCreateRequest,

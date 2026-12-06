@@ -1,15 +1,18 @@
+// 역할: 볼 영상 목록의 필터링, 상태 동기화 및 하위 뷰 오케스트레이션 컴포넌트
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/client";
+import { EmptyState } from "@/shared/components/ui";
 import { ConfirmDialog, PromptDialog, type ConfirmDialogState, type PromptDialogState } from "@/shared/components/ui/Modal";
 import { useToast } from "@/shared/components/ui/ToastProvider";
-import { copyTextWithFallback } from "@/shared/utils/format";
 import { cn } from "@/shared/utils/cn";
 import { WatchlistCard } from "./WatchlistCard";
 import { WatchlistChips } from "./WatchlistChips";
 import { WatchlistFilters } from "./WatchlistFilters";
 import { WatchlistEditModal, WatchlistFolderModal } from "./WatchlistModals";
 import { WatchlistQuickAdd } from "./WatchlistQuickAdd";
+import { useWatchlistActions } from "./hooks/useWatchlistActions";
 import {
   normalizeWatchlistState,
   WATCHLIST_CACHE_KEY,
@@ -62,29 +65,10 @@ export function WatchlistView({
     return cachedInitial;
   }, [externalState, fetchedState, cachedInitial]);
 
-  const [pendingDeleteIds, setPendingDeleteIds] = useState<Record<string, true>>({});
-  const state = useMemo(() => {
-    if (!Object.keys(pendingDeleteIds).length) return baseState;
-    return { ...baseState, items: baseState.items.filter((it) => !pendingDeleteIds[it.id]) };
-  }, [baseState, pendingDeleteIds]);
-
-  const hasLoaded = Boolean(externalState) || isFetched;
-
-  useEffect(() => {
-    if (!hasLoaded) return;
-    try {
-      sessionStorage.setItem(WATCHLIST_CACHE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore
-    }
-    onStateChanged?.(state);
-  }, [hasLoaded, state, onStateChanged]);
-
   const [activePlatform, setActivePlatform] = useState("all");
   const [activeStreamer, setActiveStreamer] = useState("all");
   const [activeFolder, setActiveFolder] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [refetchingIds, setRefetchingIds] = useState<Record<string, boolean>>({});
 
   const [editingItem, setEditingItem] = useState<WatchlistItem | null>(null);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
@@ -107,9 +91,48 @@ export function WatchlistView({
 
   const folderMap = useMemo(() => {
     const map = new Map<string, WatchlistFolder>();
-    for (const f of state.folders) map.set(f.id, f);
+    for (const f of baseState.folders) map.set(f.id, f);
     return map;
-  }, [state.folders]);
+  }, [baseState.folders]);
+
+  const {
+    pendingDeleteIds,
+    refetchingIds,
+    handleOpenItem,
+    handleCopyItem,
+    handleRefetch,
+    handleDelete,
+    handleReorder,
+    handleDropItemToStreamer,
+    handleDropItemToFolder,
+    handleSortChange,
+    handleToggleView,
+    handleExportJson,
+    handleImportJsonFile,
+  } = useWatchlistActions({
+    state: baseState,
+    folderMap,
+    reload,
+    onOpenLocal,
+    setConfirmState,
+  });
+
+  const state = useMemo(() => {
+    if (!Object.keys(pendingDeleteIds).length) return baseState;
+    return { ...baseState, items: baseState.items.filter((it) => !pendingDeleteIds[it.id]) };
+  }, [baseState, pendingDeleteIds]);
+
+  const hasLoaded = Boolean(externalState) || isFetched;
+
+  useEffect(() => {
+    if (!hasLoaded) return;
+    try {
+      sessionStorage.setItem(WATCHLIST_CACHE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore
+    }
+    onStateChanged?.(state);
+  }, [hasLoaded, state, onStateChanged]);
 
   const channelOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -204,171 +227,6 @@ export function WatchlistView({
       filteredItems: sorted,
     };
   }, [state, folderMap, searchQuery, activePlatform, activeStreamer, activeFolder]);
-
-  const handleOpenItem = async (item: WatchlistItem) => {
-    if (item.isLocal) {
-      if (onOpenLocal) {
-        await onOpenLocal(item);
-        return;
-      }
-      try {
-        await apiRequest("/api/watchlist/open-local", { method: "POST", body: { path: item.url } });
-      } catch (err: any) {
-        showToast(err?.message || "로컬 파일을 열 수 없습니다.", "err");
-      }
-      return;
-    }
-    window.open(item.url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleCopyItem = async (item: WatchlistItem) => {
-    const ok = await copyTextWithFallback(item.url);
-    showToast(ok ? "주소를 복사했습니다." : "클립보드 복사 실패", ok ? "ok" : "warn");
-  };
-
-  const handleRefetch = async (item: WatchlistItem) => {
-    setRefetchingIds((p) => ({ ...p, [item.id]: true }));
-    try {
-      await apiRequest(`/api/watchlist/items/${encodeURIComponent(item.id)}/refetch`, {
-        method: "POST",
-      });
-      showToast("메타데이터를 갱신했습니다.", "ok");
-      void reload();
-    } catch (err: any) {
-      showToast(err?.message || "갱신 실패", "err");
-    } finally {
-      setRefetchingIds((p) => ({ ...p, [item.id]: false }));
-    }
-  };
-
-  const handleDelete = async (item: WatchlistItem) => {
-    const origIdx = Math.max(0, state.items.findIndex((x) => x.id === item.id));
-    const clearPending = () =>
-      setPendingDeleteIds((p) => {
-        const rest = { ...p };
-        delete rest[item.id];
-        return rest;
-      });
-    setPendingDeleteIds((p) => ({ ...p, [item.id]: true }));
-    try {
-      await apiRequest(`/api/watchlist/items/${encodeURIComponent(item.id)}`, { method: "DELETE" });
-      await reload();
-      clearPending();
-      showToast(`삭제됨: ${(item.title || item.url).slice(0, 28)}`, "ok", {
-        durationMs: 5500,
-        action: {
-          label: "되돌리기",
-          onClick: () => {
-            void apiRequest("/api/watchlist/items/restore", {
-              method: "POST",
-              body: { item, index: origIdx },
-            }).then(() => reload());
-          },
-        },
-      });
-    } catch (err: any) {
-      clearPending();
-      showToast(err?.message || "삭제 실패", "err");
-    }
-  };
-
-  const handleReorder = async (sourceId: string, targetId: string, insertBefore: boolean) => {
-    try {
-      await apiRequest("/api/watchlist/items/reorder", {
-        method: "POST",
-        body: { source_id: sourceId, target_id: targetId, insert_before: insertBefore },
-      });
-      void reload();
-    } catch (err: any) {
-      showToast(err?.message || "순서 변경 실패", "err");
-    }
-  };
-
-  const handleDropItemToStreamer = async (itemId: string, streamer: string) => {
-    try {
-      await apiRequest(`/api/watchlist/items/${encodeURIComponent(itemId)}`, {
-        method: "PUT",
-        body: { channel: streamer },
-      });
-      showToast(streamer ? `'${streamer}' 스트리머로 이동했습니다.` : "스트리머 지정을 해제했습니다.", "ok");
-      void reload();
-    } catch (err: any) {
-      showToast(err?.message || "이동 실패", "err");
-    }
-  };
-
-  const handleDropItemToFolder = async (itemId: string, folderId: string) => {
-    try {
-      await apiRequest(`/api/watchlist/items/${encodeURIComponent(itemId)}`, {
-        method: "PUT",
-        body: { folderId },
-      });
-      const fname = folderId ? folderMap.get(folderId)?.name : "";
-      showToast(fname ? `'${fname}' 폴더로 이동했습니다.` : "미분류로 이동했습니다.", "ok");
-      void reload();
-    } catch (err: any) {
-      showToast(err?.message || "폴더 이동 실패", "err");
-    }
-  };
-
-  const handleSortChange = async (sort: WatchlistSort) => {
-    try {
-      await apiRequest("/api/watchlist/settings", { method: "POST", body: { sort } });
-      void reload();
-    } catch (err: any) {
-      showToast(err?.message || "정렬 저장 실패", "err");
-    }
-  };
-
-  const handleToggleView = async () => {
-    const nextView: WatchlistViewMode = state.settings.view === "grid" ? "list" : "grid";
-    try {
-      await apiRequest("/api/watchlist/settings", { method: "POST", body: { view: nextView } });
-      void reload();
-    } catch (err: any) {
-      showToast(err?.message || "보기 전환 실패", "err");
-    }
-  };
-
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const today = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `볼_영상_목록_백업_${today}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("JSON 백업을 내보냈습니다.", "ok");
-  };
-
-  const handleImportJsonFile = async (file: File) => {
-    try {
-      const parsed = JSON.parse(await file.text());
-      const doImport = async (mode: "merge" | "replace") => {
-        const res = await apiRequest<{ imported?: number; total?: number }>("/api/watchlist/import", {
-          method: "POST",
-          body: { data: parsed, mode },
-        });
-        showToast(`${res.imported ?? 0}개 가져옴 (총 ${res.total ?? 0}개)`, "ok");
-        void reload();
-      };
-
-      if (state.items.length > 0) {
-        setConfirmState({
-          open: true,
-          title: "JSON 백업 가져오기",
-          message: `현재 ${state.items.length}개의 항목이 있습니다.\n기존 목록에 병합(Merge)할까요? (취소 후 교체 원할 시 기존 항목을 먼저 비우세요)`,
-          confirmLabel: "병합하여 가져오기",
-          onConfirm: () => void doImport("merge"),
-        });
-      } else {
-        await doImport("replace");
-      }
-    } catch (err: any) {
-      showToast(err?.message || "올바른 JSON 백업 파일이 아닙니다.", "err");
-    }
-  };
 
   const viewMode: WatchlistViewMode = state.settings.view === "grid" ? "grid" : "list";
   const allowReorder =
@@ -505,14 +363,12 @@ export function WatchlistView({
 
       {filteredItems.length === 0 ? (
         hasLoaded ? (
-          <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] py-12 px-4 text-center">
-            <p className="text-[14px] font-semibold text-[var(--text-secondary)] m-0">
-              {state.items.length === 0 ? "아직 저장된 볼 영상이 없습니다" : "조건에 맞는 영상이 없습니다"}
-            </p>
-            <p className="text-[12px] text-[var(--text-tertiary)] mt-1 m-0">
-              YouTube · Patreon · 녹화 파일 경로를 위 입력창에 붙여넣으면 자동으로 등록됩니다.
-            </p>
-          </div>
+          <EmptyState
+            dashed
+            title={state.items.length === 0 ? "아직 저장된 볼 영상이 없습니다" : "조건에 맞는 영상이 없습니다"}
+            description="YouTube · Patreon · 녹화 파일 경로를 위 입력창에 붙여넣으면 자동으로 등록됩니다."
+            className="bg-[var(--bg-surface)] py-12"
+          />
         ) : null
       ) : (
         <div

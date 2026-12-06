@@ -14,11 +14,11 @@ from typing import Any, Dict
 from app.config import ConfigStore
 from app.events import EventBus
 from app.server import UnifiedAppContext, create_server
-from app.watchlist_service import (
-    WatchlistService,
+from app.watchlist_metadata import (
     _extract_patreon_from_api_payload,
     parse_watchlist_input,
 )
+from app.watchlist_service import WatchlistService
 
 
 class _FakeResp:

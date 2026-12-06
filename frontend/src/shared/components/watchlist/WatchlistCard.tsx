@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Copy, ExternalLink, GripVertical, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { AppIcon, AppIcons, IconButton } from "@/shared/components/ui";
+import { DEFAULT_ACCENT_COLOR } from "@/shared/constants/palette";
 import { cn } from "@/shared/utils/cn";
 import {
   formatWlDate,
@@ -45,7 +46,7 @@ export function WatchlistCard({
   const [imgFailed, setImgFailed] = useState(false);
 
   const pMeta = PLATFORM_META[item.platform] ?? PLATFORM_META.other;
-  const chColor = item.channel ? hashChannelColor(item.channel) : "#6B8EF2";
+  const chColor = item.channel ? hashChannelColor(item.channel) : DEFAULT_ACCENT_COLOR;
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.effectAllowed = "move";
@@ -92,7 +93,7 @@ export function WatchlistCard({
           title="드래그하여 순서 변경"
           className="hidden sm:inline-flex text-[var(--text-tertiary)] cursor-grab active:cursor-grabbing shrink-0"
         >
-          <GripVertical className="w-4 h-4" />
+          <AppIcon icon={AppIcons.drag} size="md" />
         </span>
       )}
 
@@ -204,26 +205,25 @@ export function WatchlistCard({
           )}
         >
           {!item.isLocal && (
-            <button
-              type="button"
+            <IconButton
               title="정보 다시 불러오기"
               aria-label="정보 다시 불러오기"
               disabled={refetching}
               onClick={() => onRefetch(item)}
-              className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${refetching ? "animate-spin" : ""}`} />
-            </button>
+              <AppIcon
+                icon={AppIcons.refresh}
+                className={cn("w-4 h-4 sm:w-3.5 sm:h-3.5", refetching && "animate-spin")}
+              />
+            </IconButton>
           )}
-          <button
-            type="button"
+          <IconButton
             title="편집"
             aria-label="편집"
             onClick={() => onEdit(item)}
-            className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-          </button>
+            <AppIcon icon={AppIcons.edit} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+          </IconButton>
           <button
             type="button"
             title="주소 복사"
@@ -231,24 +231,23 @@ export function WatchlistCard({
             onClick={() => onCopy(item)}
             className="h-10 sm:h-8 px-3 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-[13px] sm:text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+            <AppIcon icon={AppIcons.copy} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             복사
           </button>
-          <button
-            type="button"
+          <IconButton
+            variant="danger"
             title="삭제"
             aria-label="삭제"
             onClick={() => onDelete(item)}
-            className="h-10 w-10 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)] cursor-pointer"
           >
-            <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-          </button>
+            <AppIcon icon={AppIcons.delete} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+          </IconButton>
           <button
             type="button"
             onClick={() => onOpen(item)}
             className="ml-auto h-10 sm:h-8 px-3.5 sm:px-2.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-tint)] text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer"
           >
-            <ExternalLink className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+            <AppIcon icon={AppIcons.externalLink} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             열기
           </button>
         </div>

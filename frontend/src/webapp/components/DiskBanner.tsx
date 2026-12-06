@@ -1,4 +1,6 @@
-import { AlertTriangle, HardDrive } from "lucide-react";
+// 역할: 디스크 여유 공간 경고 배너 및 상태 알약 배지 컴포넌트
+
+import { AppIcon, AppIcons } from "@/shared/components/ui";
 import type { DiskSpace } from "@/webapp/types";
 
 export function DiskBanner({
@@ -18,7 +20,7 @@ export function DiskBanner({
     <>
       {warningText && (
         <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--status-amber-tint)] text-[var(--status-amber-text)] text-[12.5px] font-medium">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <AppIcon icon={AppIcons.alert} size="md" />
           <span>{warningText}</span>
         </div>
       )}
@@ -43,7 +45,7 @@ export function DiskPill({
           : "bg-[var(--bg-inset)] border-[var(--border)] text-[var(--text-secondary)]"
       }`}
     >
-      <HardDrive className="w-3 h-3" />
+      <AppIcon icon={AppIcons.hardDrive} size="xs" />
       <span>여유 {Number.isFinite(freeGb) ? `${freeGb.toFixed(1)} GB` : "-"}</span>
     </span>
   );

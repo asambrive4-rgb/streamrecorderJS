@@ -1,4 +1,7 @@
 import { apiRequest } from "@/shared/api/client";
+import { AVATAR_COLORS, FOLDER_COLORS } from "@/shared/constants/palette";
+
+export { FOLDER_COLORS };
 
 export type WatchlistPlatform = "youtube" | "patreon" | "streamrecorderJS" | "other";
 export type WatchlistSort = "manual" | "newest" | "oldest" | "title";
@@ -46,21 +49,6 @@ export const PLATFORM_META: Record<string, { label: string; badgeClass: string }
   streamrecorderJS: { label: "녹화", badgeClass: "bg-[var(--accent-tint)] text-[var(--accent-text)]" },
   other: { label: "기타", badgeClass: "bg-[var(--bg-inset)] text-[var(--text-secondary)]" },
 };
-
-export const FOLDER_COLORS = [
-  "#6B8EF2",
-  "#30A46C",
-  "#E5484D",
-  "#E59838",
-  "#8B5CF6",
-  "#EC4899",
-  "#14B8A6",
-  "#06B6D4",
-  "#F97316",
-  "#64748B",
-];
-
-const AVATAR_COLORS = ["#6B8EF2", "#30A46C", "#E59838", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316"];
 
 export function hashChannelColor(name: string): string {
   let h = 0;

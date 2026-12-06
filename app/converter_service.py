@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, List, Optional
 from .config import CREATE_NO_WINDOW, PROJECT_ROOT, ConfigStore, find_ffmpeg_exe
 from .events import EventBus
 from .file_release import is_pending_delete
-from .recording_service import format_bytes, seconds_to_hms
+from .streamer_metadata import format_bytes, seconds_to_hms
 from .utils import FILENAME_REC_RE, FILENAME_VOD_RE
 
 DURATION_RE = re.compile(r"Duration:\s*(\d{2}:\d{2}:\d{2}\.\d+)")

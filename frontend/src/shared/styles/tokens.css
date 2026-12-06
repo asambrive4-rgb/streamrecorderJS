@@ -117,6 +117,14 @@ html[data-theme="light"] {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 150ms;
   --t-med: 200ms;
+  --z-topbar: 30;
+  --z-overlay: 100;
+  --z-modal: 150;
+  --z-toast: 200;
+  --control-h-xs: 26px;
+  --control-h-sm: 32px;
+  --control-h-md: 36px;
+  --icon-stroke: 1.85;
 }
 
 @theme {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Pencil, Plus, X } from "lucide-react";
+import { AppIcon, AppIcons } from "@/shared/components/ui";
+import { DEFAULT_ACCENT_COLOR } from "@/shared/constants/palette";
 import { cn } from "@/shared/utils/cn";
 import type { WatchlistFolder } from "./watchlistHelpers";
 
@@ -108,7 +109,7 @@ export function WatchlistChips({
                   onClick={() => onRenameStreamer(s)}
                   className="p-1.5 sm:p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
                 >
-                  <Pencil className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                  <AppIcon icon={AppIcons.edit} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
                 <button
                   type="button"
@@ -117,7 +118,7 @@ export function WatchlistChips({
                   onClick={() => onDeleteStreamer(s)}
                   className="p-1.5 sm:p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                  <AppIcon icon={AppIcons.close} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
               </span>
             </div>
@@ -154,7 +155,7 @@ export function WatchlistChips({
           onClick={onAddStreamer}
           className="px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-[13px] sm:text-[12px] font-semibold border border-dashed border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer inline-flex items-center gap-1"
         >
-          <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+          <AppIcon icon={AppIcons.add} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           추가
         </button>
       </div>
@@ -225,7 +226,7 @@ export function WatchlistChips({
                 >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: f.color || "#6B8EF2" }}
+                    style={{ backgroundColor: f.color || DEFAULT_ACCENT_COLOR }}
                   />
                   <span>{f.name}</span>
                   <span className="tabular text-[11px] opacity-75">{folderCounts[f.id] ?? 0}</span>
@@ -238,7 +239,7 @@ export function WatchlistChips({
                     onClick={() => onEditFolder(f)}
                     className="p-1.5 sm:p-0.5 rounded hover:bg-[var(--bg-surface-hover)] cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                    <AppIcon icon={AppIcons.edit} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                   <button
                     type="button"
@@ -247,7 +248,7 @@ export function WatchlistChips({
                     onClick={() => onDeleteFolder(f)}
                     className="p-1.5 sm:p-0.5 rounded hover:text-[var(--status-red-text)] cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                    <AppIcon icon={AppIcons.close} className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                 </span>
               </div>

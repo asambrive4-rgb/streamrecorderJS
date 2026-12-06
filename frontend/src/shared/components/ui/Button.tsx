@@ -1,3 +1,5 @@
+// 역할: 앱 전역 기본 버튼 및 아이콘 전용 버튼 규격 컴포넌트
+
 import React from "react";
 import { cn } from "@/shared/utils/cn";
 
@@ -35,3 +37,34 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   },
 );
 Button.displayName = "Button";
+
+export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  "aria-label": string;
+  variant?: "secondary" | "ghost" | "danger";
+  size?: "sm" | "md";
+}
+
+export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
+  ({ className, variant = "ghost", size = "md", type = "button", ...props }, ref) => {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={cn(
+          "inline-flex items-center justify-center rounded-[var(--radius-sm)] transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 select-none",
+          variant === "secondary" &&
+            "border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+          variant === "ghost" &&
+            "border border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+          variant === "danger" &&
+            "border border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--status-red-tint)] hover:text-[var(--status-red-text)]",
+          size === "md" && "h-10 w-10 sm:h-8 sm:w-8",
+          size === "sm" && "h-8 w-8 sm:h-7 sm:w-7",
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
+);
+IconButton.displayName = "IconButton";

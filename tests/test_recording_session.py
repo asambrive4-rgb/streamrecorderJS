@@ -4,14 +4,13 @@
 from __future__ import annotations
 
 import os
-import re
 import tempfile
 import threading
 import unittest
 from typing import Any, Callable, Dict, List, Optional
 from unittest.mock import patch
 
-from app.recording_service import RecordingSession
+from app.recording_session import RecordingSession
 
 
 class _FakeStdout:
@@ -147,7 +146,7 @@ class TestRecordingSessionBroadcastBoundaries(unittest.TestCase):
                 on_log=logs.append,
             )
 
-            with patch("app.recording_service.subprocess.Popen", side_effect=fake_popen):
+            with patch("app.recording_session.subprocess.Popen", side_effect=fake_popen):
                 session.start()
                 self.assertTrue(done_evt.wait(timeout=5.0), "Session did not complete Broadcast #2")
                 assert session.thread is not None
@@ -192,7 +191,7 @@ class TestRecordingSessionBroadcastBoundaries(unittest.TestCase):
                 on_part_saved=on_part_saved,
             )
 
-            with patch("app.recording_service.subprocess.Popen", side_effect=fake_popen):
+            with patch("app.recording_session.subprocess.Popen", side_effect=fake_popen):
                 session.start()
                 self.assertTrue(done_evt.wait(timeout=5.0))
                 assert session.thread is not None
@@ -236,7 +235,7 @@ class TestRecordingSessionBroadcastBoundaries(unittest.TestCase):
                 on_log=logs.append,
             )
 
-            with patch("app.recording_service.subprocess.Popen", side_effect=fake_popen):
+            with patch("app.recording_session.subprocess.Popen", side_effect=fake_popen):
                 session.start()
                 self.assertTrue(done_evt.wait(timeout=5.0))
                 assert session.thread is not None
@@ -298,7 +297,7 @@ class TestRecordingSessionBroadcastBoundaries(unittest.TestCase):
                 on_part_saved=on_part_saved,
             )
 
-            with patch("app.recording_service.subprocess.Popen", side_effect=fake_popen):
+            with patch("app.recording_session.subprocess.Popen", side_effect=fake_popen):
                 session.start()
                 self.assertTrue(done_evt.wait(timeout=5.0))
                 assert session.thread is not None
@@ -341,7 +340,7 @@ class TestRecordingSessionBroadcastBoundaries(unittest.TestCase):
                 on_part_saved=on_part_saved,
             )
 
-            with patch("app.recording_service.subprocess.Popen", side_effect=fake_popen):
+            with patch("app.recording_session.subprocess.Popen", side_effect=fake_popen):
                 session.start()
                 self.assertTrue(done_evt.wait(timeout=5.0))
                 assert session.thread is not None

@@ -14,13 +14,9 @@ import requests
 
 from app.config import ConfigStore
 from app.events import EventBus
-from app.patreon_service import (
-    PatreonDownloadService,
-    classify_yt_dlp_error,
-    parse_netscape_cookies_to_dict,
-    parse_patreon_urls,
-    write_netscape_cookies,
-)
+from app.patreon_auth import parse_netscape_cookies_to_dict, write_netscape_cookies
+from app.patreon_parser import classify_yt_dlp_error, parse_patreon_urls
+from app.patreon_service import PatreonDownloadService
 from app.server import UnifiedAppContext, create_server
 
 
@@ -377,7 +373,7 @@ class TestPatreactionDirectStream(unittest.TestCase):
 
             saved_file = tmp_path / "rec" / "TestCreator" / "[2026-12-07] Test Title [xyz].mp4"
             with patch(
-                "app.patreon_service.subprocess.Popen",
+                "app.patreon_runner.subprocess.Popen",
                 return_value=_FakeProc(
                     [f"PATREON_SAVED_FILE::{saved_file}::TestCreator::Test Title\n"],
                     rc=0,
@@ -394,7 +390,7 @@ class TestPatreactionDirectStream(unittest.TestCase):
             job_fail = svc.get_job(res_fail["job"]["id"])
             assert job_fail is not None
             with patch(
-                "app.patreon_service.subprocess.Popen",
+                "app.patreon_runner.subprocess.Popen",
                 return_value=_FakeProc(["ERROR: HTTP Error 401: Unauthorized\n"], rc=1),
             ):
                 svc._run_job(job_fail)

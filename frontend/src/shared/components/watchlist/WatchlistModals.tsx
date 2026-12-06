@@ -1,7 +1,8 @@
+// 역할: 볼 영상 항목 편집 및 폴더 생성/수정 모달 컴포넌트
+
 import React, { useEffect, useRef, useState } from "react";
-import { Image as ImageIcon, RefreshCw } from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
-import { Button } from "@/shared/components/ui/Button";
+import { AppIcon, AppIcons, Button, FieldLabel, Input, Select } from "@/shared/components/ui";
 import { Modal } from "@/shared/components/ui/Modal";
 import { useToast } from "@/shared/components/ui/ToastProvider";
 import {
@@ -123,24 +124,23 @@ function WatchlistEditForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-        <span>제목</span>
-        <input
+      <FieldLabel label="제목">
+        <Input
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 text-[14px] sm:text-[13.5px]"
         />
-      </label>
+      </FieldLabel>
 
       <div className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
         <span>URL 또는 로컬 경로</span>
         <div className="flex gap-1.5">
-          <input
+          <Input
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            className="flex-1 min-w-0 h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[13px] sm:text-[12.5px] outline-none focus:border-[var(--accent)]"
+            className="flex-1 min-w-0 h-10 sm:h-9 font-mono text-[13px] sm:text-[12.5px]"
           />
           <Button
             size="sm"
@@ -149,32 +149,30 @@ function WatchlistEditForm({
             onClick={handleFetchMeta}
             className="h-10 sm:h-9"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${fetchingMeta ? "animate-spin" : ""}`} />
+            <AppIcon icon={AppIcons.refresh} size="sm" className={fetchingMeta ? "animate-spin" : ""} />
             정보 수집
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-          <span>플랫폼</span>
-          <select
+        <FieldLabel label="플랫폼">
+          <Select
             value={platform}
             onChange={(e) => setPlatform(e.target.value)}
-            className="h-10 sm:h-9 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13px] outline-none focus:border-[var(--accent)]"
+            className="h-10 sm:h-9 text-[14px] sm:text-[13px]"
           >
             <option value="youtube">YouTube</option>
             <option value="patreon">Patreon</option>
             <option value="streamrecorderJS">녹화 · 스트리밍</option>
             <option value="other">기타</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-          <span>폴더</span>
-          <select
+          </Select>
+        </FieldLabel>
+        <FieldLabel label="폴더">
+          <Select
             value={folderId}
             onChange={(e) => setFolderId(e.target.value)}
-            className="h-10 sm:h-9 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13px] outline-none focus:border-[var(--accent)]"
+            className="h-10 sm:h-9 text-[14px] sm:text-[13px]"
           >
             <option value="">미분류</option>
             {folders.map((f) => (
@@ -182,36 +180,35 @@ function WatchlistEditForm({
                 {f.name}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </FieldLabel>
       </div>
 
-      <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-        <span>스트리머 / 채널</span>
-        <input
+      <FieldLabel label="스트리머 / 채널">
+        <Input
           type="text"
           list="wlModalChannelList"
           value={channel}
           onChange={(e) => setChannel(e.target.value)}
           placeholder="비워두면 미지정"
-          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 text-[14px] sm:text-[13.5px]"
         />
         <datalist id="wlModalChannelList">
           {channelOptions.map((c) => (
             <option key={c} value={c} />
           ))}
         </datalist>
-      </label>
+      </FieldLabel>
 
       <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
         <span>썸네일 URL (또는 파일 선택 · Ctrl+V 이미지 붙여넣기)</span>
         <div className="flex gap-1.5">
-          <input
+          <Input
             type="text"
             value={thumbnail}
             onChange={(e) => setThumbnail(e.target.value)}
             placeholder="https://... 또는 data:image/..."
-            className="flex-1 min-w-0 h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-mono text-[13px] sm:text-[12px] outline-none focus:border-[var(--accent)]"
+            className="flex-1 min-w-0 h-10 sm:h-9 font-mono text-[13px] sm:text-[12px]"
           />
           <Button
             size="sm"
@@ -219,7 +216,7 @@ function WatchlistEditForm({
             className="h-10 sm:h-9"
             onClick={() => fileInputRef.current?.click()}
           >
-            <ImageIcon className="w-3.5 h-3.5" />
+            <AppIcon icon={AppIcons.image} size="sm" />
             파일
           </Button>
           <input
@@ -237,16 +234,15 @@ function WatchlistEditForm({
         )}
       </div>
 
-      <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-        <span>메모</span>
-        <input
+      <FieldLabel label="메모">
+        <Input
           type="text"
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           placeholder="간단한 메모"
-          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 text-[14px] sm:text-[13.5px]"
         />
-      </label>
+      </FieldLabel>
 
       <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
         <Button
@@ -354,17 +350,16 @@ function WatchlistFolderForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-        <span>폴더 이름</span>
-        <input
+      <FieldLabel label="폴더 이름">
+        <Input
           autoFocus
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="예: 나중에 볼 게임 방송"
-          className="h-10 sm:h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-[14px] sm:text-[13.5px] outline-none focus:border-[var(--accent)]"
+          className="h-10 sm:h-9 text-[14px] sm:text-[13.5px]"
         />
-      </label>
+      </FieldLabel>
 
       <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
         <span>폴더 색상</span>

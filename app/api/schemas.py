@@ -271,6 +271,15 @@ class PatreonEnqueueRequest(BaseModel):
     include_embeds: Optional[bool] = None
 
 
+class PatreonDirectEnqueueRequest(BaseModel):
+    url: str = ""
+    referer: str = "https://www.patreon.com/"
+    title: str = ""
+    creator_name: str = ""
+    page_url: str = ""
+    skip_duplicates: Optional[bool] = None
+
+
 class PatreonClearFinishedResponse(BaseModel):
     removed: int
 

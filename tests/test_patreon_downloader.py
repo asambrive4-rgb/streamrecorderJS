@@ -265,10 +265,151 @@ class TestPatreonServiceAndServerIntegration(unittest.TestCase):
                 js_body = requests.get(f"{base}{js_match.group(1)}", timeout=5).text
                 self.assertIn("Patreon", js_body)
                 self.assertIn("/api/patreon/auth/login", js_body)
+
+                # 10. Direct Patreaction stream enqueue + validation
+                r_bad = requests.post(
+                    f"{base}/api/patreon/downloads/direct",
+                    json={"url": "javascript:alert(1)"},
+                    timeout=5,
+                )
+                self.assertEqual(r_bad.status_code, 400)
+
+                r_direct = requests.post(
+                    f"{base}/api/patreon/downloads/direct",
+                    json={
+                        "url": "https://stream.mux.com/abc123.m3u8",
+                        "referer": "https://www.patreon.com/",
+                        "title": "My Reaction Video",
+                        "creator_name": "CreatorA",
+                        "page_url": "https://www.patreaction.com/post/1",
+                    },
+                    timeout=5,
+                )
+                self.assertEqual(r_direct.status_code, 201)
+                d_job = r_direct.json()["job"]
+                self.assertEqual(d_job["source"], "patreaction")
+                self.assertEqual(d_job["kind"], "stream")
+                self.assertEqual(d_job["referer"], "https://www.patreon.com/")
+                self.assertEqual(d_job["title"], "My Reaction Video")
+                self.assertEqual(d_job["creator_name"], "CreatorA")
+                self.assertEqual(d_job["page_url"], "https://www.patreaction.com/post/1")
+
+                # Cancel before shutdown
+                requests.post(f"{base}/api/patreon/downloads/{d_job['id']}/cancel", json={}, timeout=5)
             finally:
                 srv.shutdown()
                 srv.server_close()
                 ctx.shutdown()
+
+
+class TestPatreactionDirectStream(unittest.TestCase):
+    def test_patreaction_error_classification(self) -> None:
+        code, msg = classify_yt_dlp_error("ERROR: HTTP Error 401: Unauthorized", source="patreaction")
+        self.assertEqual(code, "auth_required")
+        self.assertIn("Patreaction", msg)
+
+        code, msg = classify_yt_dlp_error("ERROR: HTTP Error 403: Forbidden", source="patreaction")
+        self.assertEqual(code, "access_denied")
+        self.assertIn("Referer", msg)
+
+        code, msg = classify_yt_dlp_error("ERROR: HTTP Error 404: Not Found", source="patreaction")
+        self.assertEqual(code, "not_found")
+        self.assertIn("만료", msg)
+
+    def test_patreaction_command_sanitization_and_flags(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = ConfigStore(config_path=tmp_path / "config.json")
+            svc = PatreonDownloadService(cfg, EventBus(), state_base_dir=tmp_path, start_worker=False)
+            res = svc.enqueue_direct_stream(
+                "https://stream.mux.com/playback99.m3u8",
+                referer="https://www.patreon.com/",
+                title='Ep 100% Reaction: "Part 1"?',
+                creator_name="Creator/One:100%",
+                page_url="https://www.patreaction.com/watch/99",
+            )
+            job = svc.get_job(res["job"]["id"])
+            assert job is not None
+            cmd = svc._build_yt_dlp_command(job, tmp_path / "rec", tmp_path / "tmp")
+            self.assertIn("--referer", cmd)
+            ref_idx = cmd.index("--referer")
+            self.assertEqual(cmd[ref_idx + 1], "https://www.patreon.com/")
+            self.assertIn("--no-playlist", cmd)
+            self.assertNotIn("--cookies", cmd)
+            self.assertNotIn("--match-filter", cmd)
+            self.assertNotIn("--download-archive", cmd)
+            self.assertIn("--no-overwrites", cmd)
+
+            out_idx = cmd.index("-o")
+            out_tpl = cmd[out_idx + 1]
+            self.assertIn("Creator_One_100%%", out_tpl)
+            self.assertIn("Ep 100%% Reaction_ _Part 1__", out_tpl)
+
+    def test_patreaction_run_job_without_cookies_and_auth_isolation(self) -> None:
+        class _FakeProc:
+            def __init__(self, lines: list[str], rc: int = 0) -> None:
+                self.pid = 99999
+                self.stdout = iter(lines)
+                self._rc = rc
+
+            def poll(self):
+                return self._rc
+
+            def wait(self, timeout=None):
+                return self._rc
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = ConfigStore(config_path=tmp_path / "config.json")
+            cfg.update({"output_dir": str(tmp_path / "rec")})
+            svc = PatreonDownloadService(cfg, EventBus(), state_base_dir=tmp_path, start_worker=False)
+            # Simulate authenticated Patreon state to ensure Patreaction failure does not expire it
+            svc._auth_state["status"] = "authenticated"
+            svc._auth_state["authenticated"] = True
+
+            res_ok = svc.enqueue_direct_stream(
+                "https://stream.mux.com/xyz.m3u8",
+                title="Test Title",
+                creator_name="TestCreator",
+            )
+            job_ok = svc.get_job(res_ok["job"]["id"])
+            assert job_ok is not None
+
+            saved_file = tmp_path / "rec" / "TestCreator" / "[2026-12-07] Test Title [xyz].mp4"
+            with patch(
+                "app.patreon_service.subprocess.Popen",
+                return_value=_FakeProc(
+                    [f"PATREON_SAVED_FILE::{saved_file}::TestCreator::Test Title\n"],
+                    rc=0,
+                ),
+            ):
+                svc._run_job(job_ok)
+
+            self.assertEqual(job_ok.status, "completed")
+            self.assertEqual(job_ok.output_path, str(saved_file))
+            self.assertEqual(job_ok.downloaded_count, 1)
+
+            # Failure with 401 should NOT flip Patreon auth_state to expired
+            res_fail = svc.enqueue_direct_stream("https://stream.mux.com/expired.m3u8")
+            job_fail = svc.get_job(res_fail["job"]["id"])
+            assert job_fail is not None
+            with patch(
+                "app.patreon_service.subprocess.Popen",
+                return_value=_FakeProc(["ERROR: HTTP Error 401: Unauthorized\n"], rc=1),
+            ):
+                svc._run_job(job_fail)
+
+            self.assertEqual(job_fail.status, "failed")
+            self.assertEqual(job_fail.error_code, "auth_required")
+            self.assertTrue(svc.get_auth_status()["authenticated"])
+            self.assertEqual(svc.get_auth_status()["status"], "authenticated")
+
+            # SQLite reload preserves referer, page_url, source
+            svc2 = PatreonDownloadService(cfg, EventBus(), state_base_dir=tmp_path, start_worker=False)
+            reloaded = svc2.get_job(job_ok.id)
+            assert reloaded is not None
+            self.assertEqual(reloaded.source, "patreaction")
+            self.assertEqual(reloaded.referer, "https://www.patreon.com/")
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from ..schemas import (
     PatreonAuthResponse,
     PatreonClearFinishedResponse,
     PatreonCookieRequest,
+    PatreonDirectEnqueueRequest,
     PatreonEnqueueRequest,
     PatreonJobResponse,
     PatreonOpenCreatorFolderRequest,
@@ -63,6 +64,21 @@ def create_patreon_router(ctx: "UnifiedAppContext") -> APIRouter:
                 payload.text,
                 skip_duplicates=payload.skip_duplicates,
                 include_embeds=payload.include_embeds,
+            )
+            return JSONResponse(status_code=201, content=res)
+        except (ValueError, RuntimeError) as exc:
+            return JSONResponse(status_code=400, content={"error": str(exc)})
+
+    @router.post("/api/patreon/downloads/direct", status_code=201)
+    def enqueue_direct_patreon_download(payload: PatreonDirectEnqueueRequest) -> JSONResponse:
+        try:
+            res = ctx.patreon.enqueue_direct_stream(
+                payload.url,
+                referer=payload.referer,
+                title=payload.title,
+                creator_name=payload.creator_name,
+                page_url=payload.page_url,
+                skip_duplicates=payload.skip_duplicates,
             )
             return JSONResponse(status_code=201, content=res)
         except (ValueError, RuntimeError) as exc:

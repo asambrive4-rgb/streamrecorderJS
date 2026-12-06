@@ -161,8 +161,8 @@ export interface PatreonAuthState {
 export interface PatreonJobItem {
   id: string;
   url: string;
-  kind: "post" | "creator" | "video" | "playlist" | "channel" | "invalid" | string;
-  source?: "patreon" | "youtube" | string;
+  kind: "post" | "creator" | "video" | "playlist" | "channel" | "stream" | "invalid" | string;
+  source?: "patreon" | "youtube" | "patreaction" | string;
   title: string;
   creator_name: string;
   creator_folder: string;

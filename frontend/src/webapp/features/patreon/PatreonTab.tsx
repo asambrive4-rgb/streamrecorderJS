@@ -265,9 +265,11 @@ export function PatreonTab({
                     video: "YouTube",
                     playlist: "YouTube 재생목록",
                     channel: "YouTube 채널",
+                    stream: "Patreaction",
                   };
                   const kindLbl = KIND_LABELS[job.kind] ?? "오류";
                   const isYoutube = job.source === "youtube";
+                  const isPatreaction = job.source === "patreaction";
                   const pct = Math.max(0, Math.min(100, Number(job.progress || 0)));
 
                   return (
@@ -308,7 +310,7 @@ export function PatreonTab({
                                     url: job.url,
                                     title: job.title,
                                     channel: job.creator_name,
-                                    platform: isYoutube ? "youtube" : "patreon",
+                                    platform: isYoutube ? "youtube" : isPatreaction ? "other" : "patreon",
                                   },
                                   showToast,
                                 )
@@ -328,7 +330,7 @@ export function PatreonTab({
                             </Button>
                           ) : (
                             <>
-                              {job.status === "failed" && job.error_code === "auth_required" && !isYoutube && (
+                              {job.status === "failed" && job.error_code === "auth_required" && !isYoutube && !isPatreaction && (
                                 <Button
                                   size="xs"
                                   variant="primary"

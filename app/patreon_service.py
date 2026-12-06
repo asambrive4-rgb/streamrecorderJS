@@ -87,10 +87,40 @@ MERGER_RE = re.compile(r'\[Merger\]\s+Merging formats into\s+"(.+)"', re.IGNOREC
 SAVED_MARKER_PREFIX = "PATREON_SAVED_FILE::"
 
 
-def _sanitize_folder_name(name: str) -> str:
-    cleaned = WINDOWS_FORBIDDEN_RE.sub("_", (name or "").strip())
+def _sanitize_path_component(raw: str, max_len: int, default: str = "") -> str:
+    """Sanitize a single folder or file stem component for Windows paths."""
+    cleaned = WINDOWS_FORBIDDEN_RE.sub("_", (raw or "").strip())
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
-    return cleaned[:80] or "patreon"
+    return cleaned[:max_len] or default
+
+
+def _sanitize_folder_name(name: str) -> str:
+    return _sanitize_path_component(name, 80, default="patreon")
+
+
+def _sanitize_filename_stem(raw: str, max_len: int = 100) -> str:
+    return _sanitize_path_component(raw, max_len, default="")
+
+
+def _escape_ytdlp_template(text: str) -> str:
+    """Escape literal '%' so yt-dlp output templates do not interpret user text."""
+    return (text or "").replace("%", "%%")
+
+
+def _validate_http_url(raw: str, *, field_name: str) -> str:
+    """Validate that a string is a clean HTTP(S) URL without control characters."""
+    val = (raw or "").strip()
+    if not val:
+        raise ValueError(f"{field_name}을(를) 입력해 주세요.")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in val):
+        raise ValueError(f"유효하지 않은 {field_name}입니다.")
+    try:
+        parsed = urllib.parse.urlparse(val)
+    except Exception as exc:
+        raise ValueError(f"유효하지 않은 {field_name}입니다.") from exc
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"{field_name}은(는) http 또는 https 주소여야 합니다.")
+    return val
 
 
 def _kill_process_tree(proc: Optional[subprocess.Popen]) -> None:
@@ -304,6 +334,8 @@ def classify_yt_dlp_error(log_text: str, source: str = "patreon") -> Tuple[str, 
     ):
         if source == "youtube":
             return ("auth_required", "YouTube 인증이 필요하거나 연령/멤버십 제한 영상입니다.")
+        if source == "patreaction":
+            return ("auth_required", "스트림 인증에 실패했습니다. Patreaction 페이지에서 영상을 다시 로드한 뒤 시도해 주세요.")
         return (
             "auth_required",
             "인증이 필요하거나 세션이 만료되었습니다. 상단의 'Patreon 로그인' 버튼으로 다시 인증해 주세요.",
@@ -324,6 +356,11 @@ def classify_yt_dlp_error(log_text: str, source: str = "patreon") -> Tuple[str, 
             "patron-only",
         )
     ):
+        if source == "patreaction":
+            return (
+                "access_denied",
+                "스트림 접근이 거부되었습니다 (403). Referer 또는 만료된 영상 토큰을 확인해 주세요.",
+            )
         return (
             "access_denied",
             "접근 권한 없음 (구독 티어가 부족하거나 비공개/잠금 게시물입니다).",
@@ -332,6 +369,8 @@ def classify_yt_dlp_error(log_text: str, source: str = "patreon") -> Tuple[str, 
     if any(k in low for k in ("http error 404", "not found", "does not exist")):
         if source == "youtube":
             return ("not_found", "영상을 찾을 수 없습니다 (404).")
+        if source == "patreaction":
+            return ("not_found", "영상 스트림을 찾을 수 없습니다 (404). 임시 스트림 주소가 만료되었을 수 있습니다.")
         return (
             "not_found",
             "게시물 또는 크리에이터 페이지를 찾을 수 없습니다 (404).",
@@ -367,7 +406,7 @@ def classify_yt_dlp_error(log_text: str, source: str = "patreon") -> Tuple[str, 
 class PatreonJob:
     id: str
     url: str
-    kind: str  # "post" | "creator" | "video" | "playlist" | "channel" | "invalid"
+    kind: str  # "post" | "creator" | "video" | "playlist" | "channel" | "stream" | "invalid"
     title: str
     creator_name: str = ""
     creator_folder: str = ""
@@ -390,7 +429,9 @@ class PatreonJob:
     error: Optional[str] = None
     created_at: float = 0.0
     updated_at: float = 0.0
-    source: str = "patreon"  # "patreon" | "youtube"
+    source: str = "patreon"  # "patreon" | "youtube" | "patreaction"
+    referer: str = ""
+    page_url: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -1007,6 +1048,88 @@ class PatreonDownloadService:
             "jobs": created_snaps,
         }
 
+    def enqueue_direct_stream(
+        self,
+        url: str,
+        *,
+        referer: str = "https://www.patreon.com/",
+        title: str = "",
+        creator_name: str = "",
+        page_url: str = "",
+        skip_duplicates: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        """Enqueue a direct video stream (e.g., Mux/Vimeo/Streamable from Patreaction)."""
+        clean_url = _validate_http_url(url, field_name="영상 스트림 URL")
+        raw_ref = (referer or "").strip()
+        clean_referer = (
+            _validate_http_url(raw_ref, field_name="Referer URL")
+            if raw_ref
+            else "https://www.patreon.com/"
+        )
+
+        clean_page_url = ""
+        raw_page = (page_url or "").strip()
+        if raw_page:
+            try:
+                clean_page_url = _validate_http_url(raw_page, field_name="페이지 URL")
+            except ValueError:
+                clean_page_url = ""
+
+        clean_creator = (creator_name or "").strip() or "Patreaction"
+        creator_folder = _sanitize_folder_name(clean_creator) or "Patreaction"
+
+        clean_title = (title or "").strip()
+        if not clean_title:
+            parsed = urllib.parse.urlparse(clean_url)
+            host_label = (parsed.hostname or "stream").split(".")[-2] if "." in (parsed.hostname or "") else "stream"
+            tail = Path(parsed.path or "").stem
+            clean_title = f"{host_label.capitalize()} Video ({tail[:32]})" if tail else f"{host_label.capitalize()} Video"
+
+        use_skip = bool(
+            self._config.get("patreon_skip_duplicates", True) if skip_duplicates is None else skip_duplicates
+        )
+        out_dir = self._config.get_patreon_output_dir()
+        disk = get_disk_space_info(out_dir)
+        disk_warn: Optional[str] = None
+        if disk.get("free_gb", 0) < 10:
+            disk_warn = f"저장 드라이브({disk.get('drive') or ''}) 여유 공간이 {disk.get('free_gb', 0):.1f} GB로 부족합니다."
+
+        now = time.time()
+        with self._lock:
+            job = PatreonJob(
+                id=uuid.uuid4().hex[:10],
+                url=clean_url,
+                kind="stream",
+                title=clean_title,
+                creator_name=clean_creator,
+                creator_folder=creator_folder,
+                status="queued",
+                phase_message="대기 중 (순차 대기열)",
+                skip_duplicates=use_skip,
+                include_embeds=True,
+                disk_warning=disk_warn,
+                source="patreaction",
+                referer=clean_referer,
+                page_url=clean_page_url,
+                created_at=now,
+                updated_at=now,
+            )
+            self._jobs.append(job)
+            pruned_ids = self._prune_finished_jobs_locked()
+            self._save_state_locked()
+            job_snap = job.to_dict()
+
+        self._emit_removed_ids(pruned_ids)
+        if job_snap["id"] not in set(pruned_ids):
+            self._emit_job_snapshot(job_snap)
+        self._wake_event.set()
+
+        return {
+            "added": 1,
+            "disk_warning": disk_warn,
+            "job": job_snap,
+        }
+
     def cancel_job(self, job_id: str) -> Optional[PatreonJob]:
         proc_to_kill: Optional[subprocess.Popen] = None
         target: Optional[PatreonJob] = None
@@ -1139,14 +1262,31 @@ class PatreonDownloadService:
             cmd += ["--ffmpeg-location", str(Path(ffmpeg_exe).parent)]
 
         is_youtube = job.source == "youtube"
-        fb = "youtube" if is_youtube else "patreon"
-        # Output path inside shared recordings/<creator>/ folder
-        folder_expr = job.creator_folder if job.creator_folder else f"%(channel,uploader,creator|{fb})s"
-        out_template = str(
-            base_dir
-            / folder_expr
-            / f"[%(upload_date>%Y-%m-%d|NA)s] %(channel,uploader,creator|{fb})s - %(title).100B [%(id)s].%(ext)s"
-        )
+        is_patreaction = job.source == "patreaction"
+        fb = "youtube" if is_youtube else ("patreaction" if is_patreaction else "patreon")
+
+        if is_patreaction:
+            folder_expr = _escape_ytdlp_template(job.creator_folder or "Patreaction")
+            safe_title = _sanitize_filename_stem(job.title, max_len=100)
+            today = datetime.now().strftime("%Y-%m-%d")
+            title_tpl = _escape_ytdlp_template(safe_title) if safe_title else "%(title).100B"
+            out_template = str(
+                base_dir
+                / folder_expr
+                / f"[{today}] {title_tpl} [%(id).24s].%(ext)s"
+            )
+            creator_marker = _escape_ytdlp_template(job.creator_name or "Patreaction")
+            title_marker = _escape_ytdlp_template(safe_title) if safe_title else "%(title)s"
+            print_marker = f"after_move:{SAVED_MARKER_PREFIX}%(filepath)s::{creator_marker}::{title_marker}"
+        else:
+            # Output path inside shared recordings/<creator>/ folder
+            folder_expr = job.creator_folder if job.creator_folder else f"%(channel,uploader,creator|{fb})s"
+            out_template = str(
+                base_dir
+                / folder_expr
+                / f"[%(upload_date>%Y-%m-%d|NA)s] %(channel,uploader,creator|{fb})s - %(title).100B [%(id)s].%(ext)s"
+            )
+            print_marker = f"after_move:{SAVED_MARKER_PREFIX}%(filepath)s::%(channel,uploader,creator|{fb})s::%(title)s"
 
         try:
             conc_frags = max(1, min(16, int(self._config.get("patreon_concurrent_fragments", 8))))
@@ -1177,23 +1317,28 @@ class PatreonDownloadService:
             "-o",
             out_template,
             "--print",
-            f"after_move:{SAVED_MARKER_PREFIX}%(filepath)s::%(channel,uploader,creator|{fb})s::%(title)s",
+            print_marker,
         ]
 
-        if not is_youtube and self._cookies_path.is_file():
-            cmd += ["--cookies", str(self._cookies_path)]
+        if is_patreaction:
+            cmd += ["--referer", job.referer or "https://www.patreon.com/", "--no-playlist"]
+            if job.skip_duplicates:
+                cmd += ["--no-overwrites"]
+        else:
+            if not is_youtube and self._cookies_path.is_file():
+                cmd += ["--cookies", str(self._cookies_path)]
 
-        if job.skip_duplicates:
-            cmd += ["--download-archive", str(self._archive_path), "--no-overwrites"]
+            if job.skip_duplicates:
+                cmd += ["--download-archive", str(self._archive_path), "--no-overwrites"]
 
-        if not is_youtube and not job.include_embeds:
-            cmd += ["--match-filter", "extractor_key ~= '(?i)^patreon'"]
+            if not is_youtube and not job.include_embeds:
+                cmd += ["--match-filter", "extractor_key ~= '(?i)^patreon'"]
 
-        if is_youtube and job.kind == "video":
-            cmd += ["--no-playlist"]
+            if is_youtube and job.kind == "video":
+                cmd += ["--no-playlist"]
 
-        if job.kind in ("creator", "playlist", "channel"):
-            cmd += ["--ignore-errors"]
+            if job.kind in ("creator", "playlist", "channel"):
+                cmd += ["--ignore-errors"]
 
         cmd.append(job.url)
         return cmd
@@ -1233,8 +1378,8 @@ class PatreonDownloadService:
         base_dir.mkdir(parents=True, exist_ok=True)
         tmp_dir = base_dir / f".tmp_patreon_{job.id}"
 
-        # Fast-fail if unauthenticated / no cookies
-        if job.source != "youtube" and not self._cookies_path.is_file():
+        # Fast-fail if unauthenticated / no cookies (Patreon source only)
+        if job.source == "patreon" and not self._cookies_path.is_file():
             with self._lock:
                 job.status = "failed"
                 job.phase_message = "인증 필요"
@@ -1279,11 +1424,12 @@ class PatreonDownloadService:
                 cancelled_early = True
             else:
                 job.status = "preparing"
-                job.phase_message = (
-                    "YouTube 영상 정보 분석 중..."
-                    if job.source == "youtube"
-                    else "Patreon 게시물 및 영상 정보 분석 중..."
-                )
+                if job.source == "youtube":
+                    job.phase_message = "YouTube 영상 정보 분석 중..."
+                elif job.source == "patreaction":
+                    job.phase_message = "Patreaction 영상 스트림 분석 중..."
+                else:
+                    job.phase_message = "Patreon 게시물 및 영상 정보 분석 중..."
                 job.progress = 0.0
                 job.error = None
                 job.error_code = None
@@ -1356,17 +1502,22 @@ class PatreonDownloadService:
                                 job.output_path = saved_path
                                 job.output_dir = str(Path(saved_path).parent)
                                 job.downloaded_count += 1
-                                if cname and cname not in ("patreon", "youtube"):
+                                if cname and cname.lower() not in ("patreon", "youtube", "patreaction", "na"):
                                     job.creator_name = cname
                                     job.creator_folder = Path(saved_path).parent.name
                                 if vtitle:
                                     job.current_item_title = vtitle
-                                    if job.kind in ("post", "video"):
+                                    if job.kind in ("post", "video") or (job.source == "patreaction" and not job.title):
                                         job.title = vtitle
                                 job.updated_at = now
                                 emit_snap = job.to_dict()
                             self._record_saved_video(saved_path, cname, vtitle)
-                            self._log(f"[{'YouTube' if job.source == 'youtube' else 'Patreon'} 완료] {cname or job.source} - {vtitle or Path(saved_path).name}")
+                            source_label = (
+                                "Patreaction"
+                                if job.source == "patreaction"
+                                else ("YouTube" if job.source == "youtube" else "Patreon")
+                            )
+                            self._log(f"[{source_label} 완료] {cname or job.source} - {vtitle or Path(saved_path).name}")
                     elif ALREADY_ARCHIVE_RE.search(line) or ALREADY_DOWNLOADED_RE.search(line):
                         with self._lock:
                             job.skipped_count += 1
@@ -1464,7 +1615,7 @@ class PatreonDownloadService:
                     job.error = msg
                     job.phase_message = "인증 만료" if code == "auth_required" else "실패"
                     job.speed_text = ""
-                    if code == "auth_required" and job.source != "youtube":
+                    if code == "auth_required" and job.source == "patreon":
                         auth_expired_msg = msg
                 job.updated_at = time.time()
                 pruned_ids = self._prune_finished_jobs_locked()

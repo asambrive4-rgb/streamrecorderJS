@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patreaction Player & Downloader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon-32.png" alt="" class="brand-icon" />
+        <div>
+          <h1 class="title">Patreaction 다운로더</h1>
+          <p class="subtitle">Referer 자동 적용 · 최고화질 기본</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="serverBadge" class="badge badge-checking">확인 중...</span>
+        <button id="openDashboardBtn" class="icon-btn" title="streamrecorderJS 대시보드 열기">대시보드</button>
+        <button id="toggleSettingsBtn" class="icon-btn" title="서버 주소 설정">설정</button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel hidden">
+      <label class="field-label" for="serverUrlInput">streamrecorderJS 서버 주소</label>
+      <div class="settings-row">
+        <input id="serverUrlInput" type="url" class="input" placeholder="http://127.0.0.1:8765" />
+        <button id="saveServerBtn" class="btn btn-secondary">저장</button>
+      </div>
+      <p id="settingsStatus" class="hint"></p>
+    </section>
+
+    <section id="metaSection" class="meta-section">
+      <div class="meta-header">
+        <span class="meta-heading">저장 이름 정보</span>
+        <span id="metaSourceBadge" class="meta-source hidden"></span>
+      </div>
+      <div class="field-grid">
+        <div>
+          <label class="field-label" for="creatorInput">크리에이터 (폴더)</label>
+          <input id="creatorInput" type="text" class="input" placeholder="Patreaction" />
+        </div>
+        <div>
+          <label class="field-label" for="titleInput">파일명 (스트리머명 - 동영상명)</label>
+          <input id="titleInput" type="text" class="input" placeholder="스트리머명 - 동영상명" />
+        </div>
+      </div>
+    </section>
+
+    <main class="main">
+      <div class="section-header">
+        <span id="streamCountLabel" class="section-title">감지된 영상</span>
+        <div class="section-actions">
+          <button id="rescanBtn" class="link-btn">다시 스캔</button>
+          <button id="clearBtn" class="link-btn hidden">목록 비우기</button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden"></div>
+      <div id="streamList" class="stream-list"></div>
+    </main>
+
+    <footer id="toastBar" class="toast hidden"></footer>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

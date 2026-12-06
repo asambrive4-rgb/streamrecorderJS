@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://www.patreon.com/"
+        }
+      ]
+    },
+    "condition": {
+      "requestDomains": ["mux.com", "vimeo.com", "vimeocdn.com", "streamable.com"],
+      "initiatorDomains": ["patreaction.com"],
+      "resourceTypes": [
+        "main_frame",
+        "sub_frame",
+        "xmlhttprequest",
+        "media",
+        "script",
+        "object",
+        "other"
+      ]
+    }
+  }
+]

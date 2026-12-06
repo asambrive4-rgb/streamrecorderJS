@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Patreaction Player & Downloader",
+  "version": "1.0.2",
+  "description": "Patreaction 영상 Referer 자동 적용 및 streamrecorderJS 연동 다운로더",
+  "permissions": [
+    "declarativeNetRequest",
+    "webRequest",
+    "downloads",
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://patreaction.com/*",
+    "*://*.patreaction.com/*",
+    "*://*.mux.com/*",
+    "*://*.vimeo.com/*",
+    "*://*.vimeocdn.com/*",
+    "*://*.streamable.com/*",
+    "*://*.patreonusercontent.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ruleset_1",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Patreaction Player & Downloader",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
